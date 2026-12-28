@@ -122,7 +122,7 @@ async function cloudLoad(k = 0) {
   try { const n = merge(await Net.read()); cok = 1; if (n) { if (!S) render(1); toast('Başqa cihazdakı kampaniyalarınız da yükləndi'); } persist(1); } catch { if (k < 5) setTimeout(() => cloudLoad(k + 1), 4000 * (k + 1)); }
 }
 function open(id) {
-  const d = store.slots.find(s => s.id === id); if (!d) return; S = E.load(d); store.cur = id; tab = 'me'; sel = -1; spd = 0; ownDirty = dirty = true; const r = E.offline(Date.now() - d.at); save(); size(); focus(S.me); render(1);
+  const d = store.slots.find(s => s.id === id); if (!d) return; S = E.load(d); store.cur = id; tab = 'me'; sel = -1; spd = spd0 = 0; ownDirty = dirty = true; const r = E.offline(Date.now() - d.at); save(); size(); focus(S.me); render(1);
   if (r) dialog(`<h2>Siz yox ikən ${r.w} həftə keçdi</h2>${tbl([['Büdcə', `<span class="${r.cash < 0 ? 'bad' : 'good'}">${r.cash < 0 ? '' : '+'}${usd(r.cash)}</span>`], ['Hərbçi', '+' + num(r.men)], ...r.eq.map(([k, n]) => [TYPES[k].name, '+' + nf(n)])])}<p class="dim">Siz oyunda olmayanda heç kim hücum etmir. Daha çox artım üçün «Əsgər» və «Texnika» bölməsində daimi istehsalı qurun.</p>${btn('close', 'Davam et', '', 'go')}`);
   else if (S.ev) raid();
 }
@@ -134,7 +134,11 @@ function migrate() { // birinci versiyanın saxlanmış oyunu
 function toast(t, err) { const p = document.createElement('p'); p.textContent = t; if (err) { p.className = 'err'; Snd.play('err'); } $('toasts').append(p); while ($('toasts').children.length > (innerWidth < 600 ? 1 : 3)) $('toasts').firstChild.remove(); setTimeout(() => p.remove(), 4500); }
 const did = (e, ok) => { if (e) toast(e, 1); else { if (ok) toast(ok); save(); } render(); };
 E.log = (t, big) => { if (big && S) toast(t); };
-function dialog(h) { $('modal').innerHTML = `<div role="dialog" aria-modal="true">${h}</div>`; $('modal').hidden = false; const d = $('modal').firstChild; d.tabIndex = -1; d.focus({ preventScroll: true }); d.scrollTop = 0; }
+/* vaxt gedəndə açılan hər pəncərədə də Dur düyməsi var: bağlayanda oyun qaçmasın */
+const holdT = () => { const v = spd || spd0; return `<span>${v ? `Bağlayanda vaxt ${v}× davam edəcək` : 'Vaxt dayanıb'}</span><button data-a="hold" class="${v ? '' : 'stop'}">${v ? '❚❚ Dur' : '▶ Davam'}</button>`; };
+const canHold = () => S && !S.over && (spd || spd0) && ($('fight').hidden || (FB?.mode === 'war' && FB.done));
+let autoAt = -1e9, grace = 0; // pəncərə özü açılanda toxunuş səhvən onun düyməsinə düşməsin
+function dialog(h) { $('modal').innerHTML = `<div role="dialog" aria-modal="true">${canHold() ? `<div id="hold">${holdT()}</div>` : ''}${h}</div>`; $('modal').hidden = false; const d = $('modal').firstChild; d.tabIndex = -1; d.focus({ preventScroll: true }); d.scrollTop = 0; }
 const closeD = () => { $('modal').hidden = true; };
 const date = () => { const y = E.year(), d = new Date(2001, 0, 1 + S.week % 52 * 7); return `${d.getDate()} ${MON[d.getMonth()]} ${ys(y)}`; };
 const rankL = () => S.p.map((t, i) => [i, E.power(i)]).filter(x => S.p[x[0]].alive).sort((a, b) => b[1] - a[1]);
@@ -200,7 +204,7 @@ function head() {
   $('leg').hidden = !S; if (S) { const f = E.myWars().length, al = S.p.some((t, i) => i !== S.me && t.alive && (S.pacts.includes(i) || (E.treaty(i, S.me) && E.allied(i, S.me)))); $('leg').innerHTML = [['#d8392b', 'Siz'], ...(al ? [['#74b3a2', 'İttifaqçı']] : []), ...(S.vas.length ? [['#c98fb8', 'Xərac verən']] : []), ...(f ? [['#3f454c', 'Düşmən']] : [])].map(([c, n]) => `<span><i style="background:${c}"></i>${n}</span>`).join(''); }
   if (!S) { $('top').innerHTML = `<h1>Taleyin xəritəsi</h1><span class="dim hideS">İli və dövləti seç, ordunu yığ, vilayətləri tut</span>`; return; }
   const m = S.m, b = E.budget();
-  $('top').innerHTML = `<h1>${esc(E.nm(S.me))}</h1><div class="st"><b class="${m.cash < 0 ? 'bad' : ''}">${usd(m.cash)}</b><span class="${b.net < 0 ? 'bad' : ''}">${b.net < 0 ? '' : '+'}${usd(b.net)} / həftə</span></div><div class="st"><b>${num(m.men)}</b><span>hərbçi</span></div><div class="st"><b>${pw(E.power(S.me))}</b><span>güc</span></div><div class="st hideS"><b>${nf(m.mor)}%</b><span>ruh yüksəkliyi</span></div><div class="st"><b>${date()}</b><span>${E.provs(S.me).length} vilayət</span></div><div class="sp">${[[1, '1×'], [4, '4×']].map(([s, l]) => btn('spd', l, s, spd === s ? 'on' : '')).join('')}</div>`;
+  $('top').innerHTML = `<h1>${esc(E.nm(S.me))}</h1><div class="st"><b class="${m.cash < 0 ? 'bad' : ''}">${usd(m.cash)}</b><span class="${b.net < 0 ? 'bad' : ''}">${b.net < 0 ? '' : '+'}${usd(b.net)} / həftə</span></div><div class="st"><b>${num(m.men)}</b><span>hərbçi</span></div><div class="st"><b>${pw(E.power(S.me))}</b><span>güc</span></div><div class="st hideS"><b>${nf(m.mor)}%</b><span>ruh yüksəkliyi</span></div><div class="st"><b>${date()}</b><span>${E.provs(S.me).length} vilayət</span></div>`;
 }
 const QU = [['Bir bina tikməyə başla', () => S.m.ord.some(o => o.b || o.s) || Object.keys(S.site).length || Object.values(S.m.bl).some(x => x)], ['Əsgər çağır', () => S.m.ord.some(o => o.m) || S.m.coh.length], ['Texnika istehsal et', () => S.m.ord.some(o => o.k)], ['Daimi istehsal qur', () => Object.values(S.m.auto).some(x => x)], ['Turizm kampaniyası başlat', () => S.m.ad], ['İlk vilayəti tut', () => E.provs(S.me).some(p => E.SC.own[p] !== S.me)], ['Bir dövləti məğlub et', () => S.won]];
 const money = c => '$' + nf(c * 1e6), nice = x => { if (x < 10) return Math.floor(x); const d = 10 ** Math.floor(Math.log10(x)); return Math.floor(x / d * 2) / 2 * d; };
@@ -331,6 +335,7 @@ const act = {
   mcap: v => did(E.moveCap(+v), 'Paytaxt köçürülür, 4 həftəyə hazır olacaq'), mode(v) { mode = +v; dirty = true; render(1); }, merc(v) { const n = +v; did(E.merc(n), `${num(n)} muzdlu 1 həftəyə gəlir`); }, rset(v) { const r = E.recruitInfo(F); F.n = Math.floor(Math.floor(Math.min(r.pool, Math.max(0, S.m.cash) / r.cost)) * v); render(); },
   rise(v) { open(v); dialog(`<h2>${esc(E.nm(S.me))}</h2>${lostT()}${btn('menu', 'Geri')}`); }, reborn(v) { const e = E.reborn(+$('rbp').value, +v); if (e) return toast(e, 1); closeD(); tab = 'me'; sel = -1; spd = 0; F.reg = -1; F.n = 0; ownDirty = dirty = true; save(1); size(); focus(S.me); render(1); toast(`${E.nm(S.me)} müstəqildir. İlk 20 həftə heç kim hücum etmir`); },
   menu() { save(1); S = null; pk = ''; mvd = null; E.close(); store.cur = null; persist(); spd = 0; sel = -1; tab = 'new'; closeD(); ownDirty = dirty = true; size(); render(1); },
+  hold() { if (spd || spd0) spd = spd0 = 0; else if (prep || FB?.mode === 'war') spd0 = spdL; else spd = spdL; if ($('hold')) $('hold').innerHTML = holdT(); },
   pp() { act.spd(spd ? 0 : spdL); }, spd(v) { spd = +v; if (spd) spdL = spd; spd0 = 0; last = performance.now(); if (S.ev && spd) raid(); render(); }, calm() { S.calm = !S.calm; did(); }, quest() { S.m.cash += E.SC.pol[S.me].val * .04; S.m.quest++; did(); },
   site(v) { const [p, k] = v.split(' '), e = E.site(+p, k, cityN); if (!e && k === 'seh') cityN = ''; dirty = true; did(e, 'Tikinti başladı'); }, sbulk() { const r = E.siteBulk(); did(r.n ? '' : 'Pul çatmır', `${r.n} yer tikilir, ${usd(r.c)} xərcləndi`); }, levy: () => did(E.levy(), 'Vergi yığıldı'),
   build: v => did(E.build(v)), advert: () => did(E.advert(), 'Kampaniya başladı'), loan: v => did(E.loan(v * E.loanMax() / 4)), dev: v => did(E.develop(+v)), fort: v => did(E.fortify(+v), 'İstehkam gücləndirildi'), from(v) { F.reg = +v; F.n = 0; tab = 'men'; render(1); },
@@ -340,10 +345,12 @@ const act = {
   vas(v) { const e = E.vassal(+v); ownDirty = dirty = true; if (!e) Snd.play('win'); did(e, `${E.nm(+v)} artıq sizə xərac verir`); }, vrate(v) { const [o, i] = v.split(' ').map(Number); did(E.vasRate(o, i), 'Xərac dəyişdi'); }, vfree(v) { did(E.vasFree(+v)); ownDirty = dirty = true; },
   aid: v => did(E.aid(+v), 'Münasibət yaxşılaşdı'), trade: v => did(E.trade(+v)), pact(v) { const had = S.pacts.includes(+v); did(E.pact(+v), had ? 'İttifaq pozuldu' : `${E.nm(+v)} ilə ittifaq bağlandı`); ownDirty = dirty = true; }, peace(v) { did(E.peace(+v)); dirty = true; }, demand(v) { const e = E.demand(+v); ownDirty = dirty = true; if (!e) Snd.play('win'); did(e); finish(); }, snd() { Snd.toggle(); sndB(); render(); }, mus() { Snd.toggleMus(); render(); }, ar() { S.m.ar = S.m.ar === 0 ? 1 : 0; did(); }, raid: () => raid(), attack: v => prepare(+v)
 };
-document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) { const a = b.dataset.a; Snd.play(['aid', 'trade', 'eq', 'advert', 'loan', 'levy', 'quest', 'modern', 'sell', 'abuy', 'fixall', 'fix'].includes(a) ? 'coin' : ['site', 'sbulk', 'build', 'dev', 'fort'].includes(a) ? 'build' : a === 'fgo' ? 'horn' : 'click'); act[a]?.(b.dataset.v); } });
+document.addEventListener('click', e => { // pəncərə barmağın altında açılıbsa: Dur-a basılıbsa vaxtı saxla, qalan düymələrə keçirmə
+  if (!$('modal').hidden && performance.now() - autoAt < 450) { e.stopPropagation(); e.preventDefault(); const r = $('play').getBoundingClientRect(); if ((spd || spd0) && e.clientX >= r.left - 12 && e.clientX <= r.right + 12 && e.clientY >= r.top - 12 && e.clientY <= r.bottom + 12) act.hold(); return; }
+  const b = e.target.closest('[data-a]'); if (b && !b.disabled) { const a = b.dataset.a; Snd.play(['aid', 'trade', 'eq', 'advert', 'loan', 'levy', 'quest', 'modern', 'sell', 'abuy', 'fixall', 'fix'].includes(a) ? 'coin' : ['site', 'sbulk', 'build', 'dev', 'fort'].includes(a) ? 'build' : a === 'fgo' ? 'horn' : 'click'); act[a]?.(b.dataset.v); } });
 // böyük «Dur / Davam» düyməsi: xəritədə və döyüşdə eynidir, klaviaturada boşluq düyməsi
 const playB = (b, run) => { const h = run ? '<i>❚❚</i>Dur' : '<i>▶</i>Davam'; if (b.dataset.h !== h) { b.dataset.h = h; b.innerHTML = h; b.classList.toggle('stop', !run); } };
-addEventListener('keydown', e => { if (e.code !== 'Space' || e.repeat || /INPUT|SELECT|TEXTAREA|SUMMARY/.test(e.target.tagName) || !$('modal').hidden) return; const b = $('fight').hidden ? $('play') : $('fplay'); if (b.hidden) return; e.preventDefault(); e.target.blur?.(); b.click(); });
+addEventListener('keydown', e => { if (e.code !== 'Space' || e.repeat || /INPUT|SELECT|TEXTAREA|SUMMARY/.test(e.target.tagName) || !$('modal').hidden) return; const b = $('fight').hidden ? $('play') : $('fplay'); if (b.hidden || b.parentNode.hidden) return; e.preventDefault(); e.target.blur?.(); b.click(); });
 const sndB = () => document.querySelectorAll('.snd').forEach(b => b.classList.toggle('off', !Snd.on));
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('modal').hidden) $('modal').querySelector('[data-a=close],[data-a=fstay]')?.click(); });
 document.addEventListener('input', e => {
@@ -358,7 +365,7 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('pointerdown', () => busy = true, true); for (const v of ['pointerup', 'pointercancel']) document.addEventListener(v, () => setTimeout(() => busy = false, 60), true);
 function step() {
-  const o = S.own.slice(); E.tick(); if (S.own.some((v, i) => v !== o[i])) ownDirty = true; dirty = true; if (S.week % 4 === 0) save(S.week % 12 === 0); if (S.ev) { Snd.play('horn'); raid(); } finish(); render();
+  const o = S.own.slice(); E.tick(); if (S.own.some((v, i) => v !== o[i])) ownDirty = true; dirty = true; if (S.week % 4 === 0) save(S.week % 12 === 0); if (S.ev) { Snd.play('horn'); raid(); } finish(); if (!$('modal').hidden) autoAt = performance.now(); render();
 }
 function finish() { if (!S.over || S.seen) return false; S.seen = 1; spd = 0; const w = S.over === 'won'; Snd.play(w ? 'win' : 'lose'); if (w) { store.wins++; store.xp += 2; } save(1); dialog(`<h2>${w ? 'Dünyanın ən güclüsü sizsiniz' : 'Dövlətiniz məğlub oldu'}</h2><p>${w ? 'Dünya hərbi gücünün yarısı sizdədir. Növbəti kampaniyaya 10% artıq büdcə ilə başlayacaqsınız.' : 'Daha güclü olan qazandı, amma hər şey bitməyib.'}</p>${w ? '' : lostT()}<div class="row">${w ? btn('close', 'Oynamağa davam et') : ''}${btn('menu', 'Yeni kampaniya', '', w ? 'go' : '')}</div>`); return true; }
 let ferr = 0;
@@ -367,8 +374,8 @@ function frame(t) {
 }
 function draw1(t) {
   Snd.music($('fight').hidden ? (S ? 'map' : '') : FB?.b && !FB.b.win && !FB.deploy && !FB.pause ? 'war' : '');
-  if (S) playB($('play'), !!spd); $('play').hidden = !S || !!S.over;
-  if (!$('fight').hidden) fightFrame(t); else { if (S && spd && $('modal').hidden && t - last > 1200 / spd) { last = t; step(); } if (dirty) { dirty = false; drawMap(); } drawOver(t); }
+  if (S) { playB($('play'), !!spd); for (const b of $('pace').querySelectorAll('[data-v]')) b.classList.toggle('on', spd === +b.dataset.v); } $('pace').hidden = !S || !!S.over; if (!$('modal').hidden || !$('fight').hidden) grace = t + 1500;
+  if (!$('fight').hidden) fightFrame(t); else { if (S && spd && $('modal').hidden && t > grace && t - last > 1200 / spd) { last = t; step(); } if (dirty) { dirty = false; drawMap(); } drawOver(t); }
 }
 addEventListener('pagehide', () => S && save()); document.addEventListener('visibilitychange', () => { if (document.hidden && S) save(1); });
 async function need(src, ok) { // fayl yüklənməyibsə, yenidən cəhd et
