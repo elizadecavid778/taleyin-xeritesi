@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<title>Taleyin xəritəsi</title>
+<meta name="claude:search" content="Azərbaycan dilində dünya strategiya və döyüş oyunu. Oyunçu eramızdan əvvəl 500-dən bu günə istənilən ili və o dövrün dövlətini seçir, vilayətləri fəth edir, əsgəri yaş və vilayət üzrə çağırır, tank və təyyarə istehsal və təmir edir, turizm və ticarətdən pul qazanır. Döyüşdə qoşunu xəritədə özü idarə edir, kompüterə qarşı və ya onlayn. Whiteout Survival, Risk və Total War tipli oyun.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Sans+Extra+Condensed:wght@600;700&family=Fira+Sans:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<meta name="theme-color" content="#1c1a16">
+<meta name="apple-mobile-web-app-title" content="Taleyin xəritəsi">
+<meta name="description" content="Real ölkələr və tarixlə strategiya və döyüş oyunu. İstənilən ili və dövləti seç, ordunu yığ, vilayətləri fəth et.">
+<meta property="og:title" content="Taleyin xəritəsi">
+<meta property="og:description" content="Real ölkələr və tarixlə strategiya və döyüş oyunu.">
+<meta property="og:image" content="icons/icon-512.png">
+</head>
+<body>
+<header id="top"><h1>Taleyin xəritəsi</h1></header>
+<main id="stage">
+  <canvas id="map" aria-label="Dünya xəritəsi"></canvas><canvas id="over"></canvas>
+  <p id="load">Xəritə yüklənir…</p>
+  <div id="leg" hidden></div><button id="play" class="play" data-a="pp" hidden></button><div id="zoom"><button id="zin" aria-label="Yaxınlaşdır">+</button><button id="zout" aria-label="Uzaqlaşdır">−</button><button id="zme" aria-label="Ölkəmə qayıt">◎</button><button data-a="snd" class="snd" aria-label="Səsi aç və ya bağla">♪</button></div>
+</main>
+<section id="panel"></section>
+<nav id="tabs"></nav>
+<section id="fight" hidden aria-label="Döyüş meydanı"><header id="ftop"></header><div id="fst"><canvas id="fc"></canvas><p id="ftip"></p><button data-a="snd" class="snd" id="fsnd" aria-label="Səsi aç və ya bağla">♪</button><button id="fplay" class="play" data-a="fpause" hidden></button></div><footer id="fbar"></footer></section>
+<div id="toasts" aria-live="polite"></div>
+<div id="modal" hidden></div>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="sound.js"></script>
+<script src="battle.js"></script>
+<script src="net.js"></script>
+<script src="ui.js"></script>
+<script src="fight.js"></script>
+</body>
+</html>

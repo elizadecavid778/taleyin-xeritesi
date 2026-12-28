@@ -1,0 +1,7 @@
+// döyüşdə anlaşma: hər vəziyyətdə şərtlər, pul, vilayət və müharibə düzgün dəyişir
+import {readFileSync as r} from 'node:fs';
+const E=new Function(r('data.js','utf8')+r('engine.js','utf8')+';return Engine')();E.init(JSON.parse(r('world.json')),JSON.parse(r('eras.json')));let bad=0,n=0;const ok=(c,t)=>{n++;if(!c){bad++;console.log('SƏHV',t)}};
+for(const [y,a,f] of [[1530,'Səfəvilər',/Osmanl/],[2026,'Azərbaycan',/^İran/]])for(const att of [1,0])for(const q of [.4,1,2]){const sc=E.scenario(y),me=sc.pol.findIndex(q=>q.name===a),o=sc.pol.findIndex(q=>f.test(q.name));const go=()=>{E.start(y,me);E.declare(me,o);const p=att?E.provs(o).find(p=>!E.canAttack(p)&&sc.pol[o].cap!==p):E.frontier()[0];if(!att)E.S.ev={p,e:o,f:.2};return p};let p=go();const K=E.terms({foe:o,p,att,r:q,lost:.4}).map(x=>x.k);
+for(const k of K){p=go();const S=E.S,d=E.terms({foe:o,p,att,r:q,lost:.4}).find(x=>x.k===k),c=S.m.cash,mor=S.m.mor,men=S.m.men;const prov=k==='prov';E.settle({p,foe:o,att,win:prov||!att,lossMe:{men:100,eq:{}},lossFoe:{men:200,eq:{}},deal:prov?null:d});const t=y+' '+(att?'hücum':'müdafiə')+' '+q+' '+k;ok(prov?S.own[p]===me:S.own[p]===(att?o:me),t+' vilayət');ok(prov||Math.abs(S.m.cash-c-d.cash)<1e-6,t+' pul');ok(prov||S.m.mor===mor,t+' ruh');ok(!!E.warWith(me,o)===!d.peace,t+' müharibə');ok(!S.ev,t+' ev');ok(S.m.men===men-100,t+' əsgər')}
+console.log(y,att?'hücum':'müdafiə','nisbət',q,K.join(','))}
+console.log(bad?'UĞURSUZ':'KEÇDİ',n);

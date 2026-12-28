@@ -1,0 +1,8 @@
+import {readFileSync as r} from 'node:fs';
+const [E,B]=new Function(r('data.js','utf8')+r('engine.js','utf8')+r('battle.js','utf8')+';return [Engine,Battle]')();E.init(JSON.parse(r('world.json')),JSON.parse(r('eras.json')));
+const f=(m,q,y=2026)=>{const v=m*.06;return{name:'x',men:m,eq:E.arsenal(v,1,y,1),q,y,mod:{}}};
+let bad=0;for(const k of [.6,.8,1,1.2,1.5,2.2]){let w=0,T=0;const L=[];for(let s=1;s<=8;s++){const b=B.auto(B.create({seed:s,bi:['field','mount','desert','snow'][s%4],A:f(5e4*k,1),B:f(5e4,1)}));if(b.win==='A')w++;T+=b.t;L.push(b.u.length);if(b.u.some(u=>isNaN(u.x+u.s)))bad++}console.log('hücumçu ×'+k,'qələbə',w+'/8','orta',(T/8).toFixed(0)+'s','blok',L[0])}
+for(const k of [.8,1,1.25]){let w=0;for(let s=1;s<=8;s++)w+=B.auto(B.create({seed:s,bi:'field',A:f(5e4*k,1),B:f(5e4,1),duel:1})).win==='A';console.log('duel ×'+k,w+'/8')}
+for(const h of E.H){const b=B.auto(B.create({seed:h.y*h.y%977,bi:h.bi,A:E.histForce(h,'a'),B:E.histForce(h,'b'),duel:1}));console.log(h.name,b.win==='A'?'tarixi':'əks',b.t.toFixed(0)+'s',JSON.stringify(E.histForce(h,'a').eq),b.u.length,B.losses(b,'A').men,B.losses(b,'B').men)}
+const s=E.scenario(2026),me=s.pol.findIndex(q=>q.iso==='AZE');E.start(2026,me);const p=E.provs(s.pol.findIndex(q=>q.iso==='IRN')).find(p=>E.P(p)[0]==='Ərdəbil');for(const fr of [.5,1]){const eq={};for(const k in E.S.m.inv)eq[k]=Math.round(E.S.m.inv[k].n*fr);const b=B.create({seed:p,bi:E.biome(p),A:E.myForce(E.free()*fr,eq),B:E.garrisonOf(p)});const s0=b.s0;B.auto(b);console.log('Ardebil',fr,b.win,s0,b.t|0,B.losses(b,'A'),'snap',JSON.stringify(B.snap(b)).length)}
+console.log('NaN',bad);

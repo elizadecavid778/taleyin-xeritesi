@@ -1,0 +1,6 @@
+// torpaqla sülh, tam təslim, avtomatik təmir
+import {readFileSync as r} from 'node:fs';
+const E=new Function(r('data.js','utf8')+r('engine.js','utf8')+';return Engine')();E.init(JSON.parse(r('world.json')),JSON.parse(r('eras.json')));let bad=0;const ok=(c,t)=>{if(!c){bad++;console.log('SƏHV',t)}};
+for(const [y,n,f] of [[1530,'Səfəvilər',/Osmanl/],[2026,'Azərbaycan',/^İran/]])for(const k of [.9,.6,.3,.1]){const sc=E.scenario(y),me=sc.pol.findIndex(q=>q.name===n),o=sc.pol.findIndex(q=>f.test(q.name));E.start(y,me);const S=E.S;E.declare(me,o);E.warWith(me,o).w=10;let g=0;while(E.power(o)>E.power(me)*k&&g++<400){S.p[o].men*=.97;S.p[o].val*=.97}
+ const a=E.provs(me).length,b=E.provs(o).length,L=E.cede(o),e=E.demand(o),a2=E.provs(me).length;console.log(y,'güc nisbəti',k,'verir',L.length+'/'+b,e||'oldu',a+'→'+a2,'sağ',S.p[o].alive);ok(k>.7?e&&a===a2:!e&&a2===a+(k<.12?b:L.length)&&!E.warWith(me,o),'sülh');ok(new Set(L).size===L.length,'təkrar');ok(!isNaN(E.power(me)+E.budget().net),'NaN')}
+const S=E.S;S.m.inv.tk3={n:10,d:5};S.m.cash=1e5;S.wars=[];E.tick();ok(S.m.inv.tk3.d<1&&S.m.ord.some(q=>q.fix),'təmir');S.m.ar=0;S.m.inv.tk3.d=5;E.tick();ok(S.m.inv.tk3.d>=5,'təmir bağlı');console.log(bad?'UĞURSUZ':'KEÇDİ');
