@@ -133,7 +133,7 @@ const Engine = (() => {
   // məğlubiyyətdən sonra eyni dünyada bir rayonla davam etmək
   function reborn(p, t) {
     const old = S.me, reg = { p, t: t ? 1 : 0 }; if (S.over !== 'lost') return 'Ölkəniz hələ məğlub olmayıb'; const wasReg = !!S.reg; SC = scenario(S.y, reg); const me = SC.pol.length - 1, q = SC.pol[me], z = { men: q.mil, val: q.val, q: q.q, rel: 0, mor: 80, alive: 1 }; if (wasReg) S.p[me] = z; else { S.p.push(z); T(old).alive = 0; }
-    S.me = me; S.reg = reg; S.tw = t ? { p, k: TOWN } : null; S.w0 = S.week; S.own[p] = me; delete S.integ[p]; delete S.forts[p]; S.rb = {}; S.rc = {}; S.st = {}; S.mv = []; S.ev = null; S.pacts = []; S.vas = []; S.env = {}; S.lord = S.dm = S.of = null; S.trade = []; S.drain = {}; S.im = {}; S.agg = 0; S.over = ''; S.seen = 0; S.wars = S.wars.filter(w => w.a !== old && w.d !== old && w.a !== me && w.d !== me); for (const k in S.truce) if (k.split('_').includes(String(me))) delete S.truce[k]; S.p.forEach(x => x.rel = 0);
+    S.me = me; S.reg = reg; S.tw = t ? { p, k: TOWN } : null; S.w0 = S.week; S.own[p] = me; delete S.integ[p]; delete S.forts[p]; S.bm = {}; S.sh = null; S.rb = {}; S.rc = {}; S.st = {}; S.mv = []; S.ev = null; S.pacts = []; S.vas = []; S.env = {}; S.lord = S.dm = S.of = null; S.trade = []; S.drain = {}; S.im = {}; S.agg = 0; S.over = ''; S.seen = 0; S.wars = S.wars.filter(w => w.a !== old && w.d !== old && w.a !== me && w.d !== me); for (const k in S.truce) if (k.split('_').includes(String(me))) delete S.truce[k]; S.p.forEach(x => x.rel = 0);
     delete S.cap; delete S.caps; S.m = newM(q); S.m.bx = S.week; const a = arsenal(q.val, q.q, year(), SC.ps); for (const k in a) S.m.inv[k] = { n: a[k], d: 0 }; news(`${q.name} müstəqilliyini elan etdi`, 1); return '';
   }
   function start(y, me, reg, el = 1) {
@@ -367,8 +367,9 @@ const Engine = (() => {
   const calmP = (p, w) => { delete S.rb[p]; S.rc[p] = S.week + w; };
   const rebForce = p => { const q = SC.pol[S.me], n = S.rb[p].n, v = Math.min(.35 * n * q.val / Math.max(1, q.mil), S.m.men > 0 ? eqOf(S.m.inv) * SC.ps * S.m.q * S.m.q / 10 * .25 * n / Math.max(n, S.m.men) : 0); return { name: 'Üsyançılar', men: Math.max(80, Math.round(n)), eq: arsenal(v, S.m.q, year(), SC.ps), q: +(quality() * .8).toFixed(3), y: year(), mod: {} }; };
   function rebPay(p) { if (!S.rb[p]) return 'Burada üsyan yoxdur'; if (!pay(rebCost(p))) return NO; calmP(p, 40); S.m.mor = Math.min(100, S.m.mor + 1); news(`${P(p)[0]}: güzəşt edildi, xalq sakitləşdi`, 1); return ''; }
-  function rebPolice(p) { const r = S.rb[p]; if (!r) return 'Burada üsyan yoxdur'; if (r.n) return 'Artıq silahlı üsyandır: döyüş lazımdır'; if (free() < rebN(p)) return `Ən azı ${rebN(p)} boş əsgər lazımdır`; calmP(p, 16); S.m.mor = Math.max(10, S.m.mor - 3); news(`${P(p)[0]}: etiraz qoşunla dağıdıldı`, 1); return ''; }
+  function rebPolice(p) { const r = S.rb[p]; if (!r) return 'Burada üsyan yoxdur'; if (r.n) return 'Artıq silahlı üsyandır: döyüş lazımdır'; if (free() < rebN(p)) return `Ən azı ${rebN(p)} boş əsgər lazımdır`; count('reb'); calmP(p, 16); S.m.mor = Math.max(10, S.m.mor - 3); news(`${P(p)[0]}: etiraz qoşunla dağıdıldı`, 1); return ''; }
   function rebEnd(p, win, l, kill) { // üsyançılarla döyüşün nəticəsi
+    if (win) count('reb');
     const m = S.m, back = Math.round(l.men * (.5 + .04 * m.bl.hos)), all = attPool(p); for (const j of joinP()) { const u = S.st[j]; u.men = Math.max(0, Math.floor(u.men - l.men * u.men / Math.max(1, all.men))); }
     m.men = Math.max(100, m.men - l.men); if (back) m.wnd.push([back, 6]); for (const k in l.eq) { const n = Math.min(slot(k).n, Math.round(l.eq[k])); slot(k).n -= n; slot(k).d += Math.round(n * .55); } trim();
     if (win) { calmP(p, 30); m.mor = clamp(m.mor + 2, 10, 100); news(`${P(p)[0]}: üsyan yatırıldı`, 1); } else { S.rb[p].n = Math.max(80, S.rb[p].n - kill); m.mor = clamp(m.mor - 5, 10, 100); news(`${P(p)[0]}: üsyançılar hücumu dəf etdi`, 1); } return { back };
@@ -421,21 +422,80 @@ const Engine = (() => {
   }
   /* rəqiblərin inkişafı. S.gr: sizin həftəlik artımınızın (döyüşsüz) hamar ortası.
      Güclü rəqib (indi və ya başlanğıcda gücü sizinkinin yarısından çox) sizdən 2,2 dəfə sürətlə pul və əsgər yığır, zəif olan 0,8 dəfə.
-     Sizdən 3 dəfə güclü olan yalnız əsas templə böyüyür. Əyalət nömrəsi artdıqca əsas temp də artır. */
+     Sizdən ceil() dəfə (səviyyə ilə 1,8-dən 2,8-ə qədər) güclü olan yalnız əsas templə böyüyür. Əyalət nömrəsi artdıqca əsas temp də artır. */
   const EL = () => S.el || 1, baseUp = () => .0016 + .0006 * Math.min(10, EL());
   function rise(busy) {
     const me = power(S.me), sc0 = scPower(SC, S.me), gr = Math.max(0, S.gr || 0), pw = S.p.map((_, i) => power(i)), top = Math.max(...pw.filter((_, i) => i !== S.me && T(i).alive)), chase = me > top * 1.2 ? .007 * Math.log(me / top) : 0, pc = S.p.map(() => 0), pp = S.p.map(() => 0); for (let i = 0; i < S.own.length; i++) { pc[S.own[i]]++; pp[S.own[i]] += popP(i); }
     S.p.forEach((t, i) => {
-      if (!t.alive || i === S.me) return; const q = SC.pol[i], b = busy[i] ? 1.25 : 1, r = pw[i] / Math.max(.01, me), str = r > .5 || scPower(SC, i) > .5 * sc0, k = r > 3 ? 0 : str ? 2.2 : .8, big = str || (pw[i] > top * .4 && !q.tribe);
+      if (!t.alive || i === S.me) return; const q = SC.pol[i], b = busy[i] ? 1.25 : 1, r = pw[i] / Math.max(.01, me), str = r > .5 || scPower(SC, i) > .5 * sc0, k = r > ceil() ? 0 : str ? 2.2 : .8, big = str || (pw[i] > top * .4 && !q.tribe);
       const g = clamp(Math.max(baseUp(), gr * k) + (big ? chase : 0), 0, .024), men0 = t.men, val0 = t.val; t.ai = Math.min(120, (t.ai || 1) * Math.exp(g));
       const f = b * (1 - (vas(i)?.r || 0) * .3) * (.35 + .65 * Math.min(1, pc[i] / Math.max(1, q.pr.length))), lim = Math.max(q.mil * f, pp[i] * .08), tm = Math.min(q.mil * t.ai * f, lim), tv = q.val * t.ai * f, s = busy[i] ? .009 : .006; // əsgər əhalinin 8%-ni keçmir
       if (t.men < tm) t.men = Math.min(tm, t.men * Math.exp(g)); if (t.val < tv) t.val = Math.min(tv, t.val * Math.exp(g)); t.men += (tm - t.men) * s; t.val += (tv - t.val) * s;
       t.up = [t.men - men0, t.val - val0]; t.mor += (80 - t.mor) * .02; const base = treaty(i, S.me) ? 70 : 0; if (t.rel < base && t.rel > -40) t.rel += .1;
     });
   }
+  /* görevlər: eyni anda üç dənə. S.m.gv = {lv səviyyə, x bu səviyyədə bitən, L: [{k, a: başlanğıc, g: hədəf}], n: bitənlərin sayı, b: rəqiblərə verilən cəmi güc, w: dəyişmək üçün həftə}, S.m.ct: hadisə sayğacları */
+  const sumV = o => Object.values(o || {}).reduce((a, b) => a + (+b || 0), 0), cnt = k => S.m.ct?.[k] || 0, count = k => { (S.m.ct ??= {})[k] = cnt(k) + 1; };
+  const GV = { // v: indiki qiymət, g: hədəf (başlanğıcdan), ok: bu görev indi mümkündürmü, r: mükafat çəkisi
+    win: { v: () => cnt('win'), g: (a, l) => a + 1 + Math.floor(Math.min(l, 9) / 3), r: 1.6 }, bmb: { v: () => cnt('bmb'), g: a => a + 2, ok: () => year() >= 1936 && Object.keys(BM).some(k => S.m.inv[k]?.n >= 1), r: 1.1 }, reb: { v: () => cnt('reb'), g: a => a + 1, ok: () => rebs().length > 0, r: 1 },
+    men: { v: () => S.m.men, g: a => Math.ceil(a * 1.08), r: 1 }, eq: { v: () => eqOf(S.m.inv) / 10, g: a => Math.ceil(a * 1.1 + 20), r: 1.2 }, sit: { v: () => Object.values(S.site || {}).reduce((s, x) => s + sumV(x), 0), g: (a, l) => a + 2 + Math.min(3, Math.floor(l / 2)), r: 1 },
+    dev: { v: () => sumV(S.dev), g: a => a + 2, ok: () => provs(S.me).some(p => (S.dev[p] || 0) < 7), r: .9 }, frt: { v: () => provs(S.me).reduce((s, p) => s + (S.forts[p] || 0), 0), g: a => a + 2, ok: () => provs(S.me).some(p => (S.forts[p] || 0) < 4), r: .8 },
+    gdp: { v: () => gdp(), g: a => a * 1.02, r: 1 }, pct: { v: () => S.pacts.length, g: a => a + 1, ok: () => S.pacts.length < 5 && neighbors(S.me).some(j => !SC.pol[j].tribe && !pactInfo(j).no && !allied(j, S.me)), r: .9 }, mor: { v: () => S.m.mor, g: () => 85, ok: () => S.m.mor < 80, r: .7 } };
+  const lvl = () => S.m.gv?.lv || 1, lvNeed = l => Math.min(7, 2 + l), GMAX = .5; // rəqiblərə səviyyələrdən düşən əlavə güc 50%-i keçmir
+  function gvNew(no) { const G = S.m.gv, C = Object.keys(GV).filter(k => k !== no && !G.L.some(x => x.k === k) && (!GV[k].ok || GV[k].ok())), k = C[Math.floor(Math.random() * C.length)] ?? 'men', a = GV[k].v(); return { k, a, g: GV[k].g(a, G.lv) }; }
+  function gvs() { const G = S.m.gv ??= { lv: 1, x: 0, L: [], n: 0, b: 0, w: 0 }; while (G.L.length < 3) G.L.push(gvNew()); return G.L.map((x, i) => { const v = GV[x.k].v(), d = Math.max(1e-9, x.g - x.a); return { ...x, i, v, p: clamp((v - x.a) / d, 0, 1), done: v >= x.g, cash: gvCash(x.k) }; }); }
+  const gvCash = k => SC.pol[S.me].val * .035 * GV[k].r * (1 + .08 * Math.min(10, lvl()));
+  function gvTake(i) { // mükafat; səviyyə qalxanda rəqiblər də güclənir
+    const x = gvs()[i], G = S.m.gv; if (!x?.done) return { no: 'Görev hələ bitməyib' }; S.m.cash += x.cash; G.n++; G.x++; G.L[i] = gvNew(x.k); const r = { cash: x.cash, up: 0 }; if (G.x < lvNeed(G.lv)) return r;
+    G.x = 0; G.lv++; const c = SC.pol[S.me].val * .1; S.m.cash += c; S.m.mor = Math.min(100, S.m.mor + 5); r.up = G.lv; r.cash += c; const me = power(S.me), s = Math.min(.05, GMAX - G.b); r.b = Math.max(0, s); if (s > 0) { G.b += s; S.p.forEach((t, j) => { if (j === S.me || !t.alive || SC.pol[j].tribe || vas(j) || power(j) > me * ceil()) return; t.men *= 1 + s; t.val *= 1 + s; t.ai = Math.min(120, (t.ai || 1) * (1 + s)); }); }
+    news(`Səviyyə ${G.lv}: rəqiblər də gücləndi`, 1); return r;
+  }
+  function gvSwap(i) { const G = S.m.gv; if (S.week < G.w) return `Görevi ${G.w - S.week} həftədən sonra dəyişə bilərsiniz`; G.L[i] = gvNew(G.L[i].k); G.w = S.week + 4; return ''; }
+  // rəqib sizin artımınıza uyğun böyüyərək sizdən ən çoxu bu qədər dəfə güclü ola bilər
+  const ceil = () => Math.min(2.8, 1.6 + .1 * lvl() + .1 * EL());
   // əyaləti bitirmək: dünya gücünün və ya vilayətlərin yarısı
   const goal = () => Math.max(share(), pcount(S.me) / S.own.length);
+  /* rəqibin qərarı: ümumi güc, əsgər sayı və texnika ayrıca müqayisə olunur, üstəlik düşmənin zəif anı (müharibə, üsyan, düşkün ruh) nəzərə alınır. 1 = bərabər */
+  const milOf = o => { if (o === S.me) return { men: Math.max(1, S.m.men - garrison()), eq: eqOf(S.m.inv) * 10 }; const t = T(o); return { men: Math.max(1, t.men), eq: t.val * 10 / (SC.ps * t.q * t.q) }; };
+  function odds(a, d) {
+    const x = milOf(a), y = milOf(d), L = v => Math.log(clamp(v, .05, 20)); let s = .6 * L(power(a) / Math.max(.01, power(d) + (vas(d) ? power(S.me) * .7 : 0))) + .2 * L(x.men / y.men) + .2 * L((x.eq + 1) / (y.eq + 1));
+    s += .12 * Math.min(3, S.wars.filter(w => w.a === d || w.d === d).length) - .25 * S.wars.filter(w => w.a === a || w.d === a).length; if (d === S.me) s += (S.m.mor < 45 ? .15 : 0) + .05 * Math.min(4, rebs().length) - .1 * Math.min(3, S.pacts.length); return Math.exp(s);
+  }
+  const whyA = e => { const x = milOf(e), y = milOf(S.me); return myWars().length ? 'başqa cəbhədə vuruşduğunuzu gördü' : rebs().length > 1 ? 'ölkənizdəki üsyanları gördü' : S.m.mor < 45 ? 'ordunuzun ruhdan düşdüyünü gördü' : x.eq > y.eq * 1.3 ? 'texnikada üstün olduğunu hesabladı' : x.men > y.men * 1.3 ? 'əsgər sayında üstün olduğunu hesabladı' : 'sizi zəif hesab etdi'; };
+
+  /* uzaqdan zərbə: qoşun göndərmədən raket, təyyarə və dronla vurmaq. km: mənzil, f: bir zərbədə silahın qiymətinə nisbətən dəyən ziyan, i: ələ keçmə payı.
+     Raket və kamikadze dron işlənib bitir, təyyarə qayıdır (vurulanlar istisna). S.bm[p]: vilayətin müdafiəsi nə qədər zəifləyib, hər həftə bərpa olunur. */
+  const BM = { krk: [150, 1.3, .1], bal: [y => y < 1960 ? 320 : y < 1980 ? 2500 : 6000, 1.6, .7], crm: [2500, 1.5, .9], hyp: [3000, 1.7, .25], mlr: [80, .1, .1], pl1: [250, .05, .6], pl2: [900, .05, .8], bom: [y => y < 1950 ? 2500 : 9000, .1, 1.1], jet: [1800, .06, .9], stl: [2400, .08, .25], hel: [350, .05, 1.2], uav: [1500, .12, 1], kam: [1500, 1.5, .8] };
+  const one = k => TYPES[k].x === 'rk' || k === 'kam', bkm = k => typeof BM[k][0] === 'function' ? BM[k][0](year()) : BM[k][0];
+  const kmPP = (a, b) => { const r = Math.PI / 180, A = P(a), C = P(b), h = Math.sin((C[3] - A[3]) * r / 2) ** 2 + Math.cos(A[3] * r) * Math.cos(C[3] * r) * Math.sin((C[2] - A[2]) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); };
+  function bombFrom(p) { if (P(p)[8].some(j => S.own[j] === S.me)) return { p: P(p)[8].find(j => S.own[j] === S.me), km: 0 }; let b = null; for (const i of provs(S.me)) { const km = kmPP(i, p); if (!b || km < b.km) b = { p: i, km }; } return b; }
+  function bombKit(p) { const f = bombFrom(p); return Object.keys(BM).map(k => ({ k, n: Math.floor(S.m.inv[k]?.n || 0), km: bkm(k), one: one(k) })).filter(x => x.n > 0).map(x => ({ ...x, ok: !!f && f.km <= x.km })); }
+  function bombNo(p) {
+    const o = S.own[p]; if (o === S.me) return 'Bu vilayət sizindir'; if (year() < 1805) return 'Uzaqdan zərbə 1805-ci ildən, ilk raketlərlə mümkündür'; if (!warWith(o, S.me)) return 'Əvvəl bu ölkəyə müharibə elan edin';
+    if (S.sw === S.week) return 'Bu həftə zərbə vurmusunuz: vaxtı işə salın, gələn həftə yenidən vurun'; const K = bombKit(p); return !K.length ? 'Raket, təyyarə və ya dronunuz yoxdur: «Texnika» bölməsindən alın' : K.some(x => x.ok) ? '' : 'Silahlarınızın mənzili bura çatmır'; }
+  function bombPlan(p, eq) { // gözlənilən nəticə, təsadüfsüz
+    const o = S.own[p], G = garrisonOf(p), y = year(), aa = Object.entries(G.eq).reduce((s, [k, n]) => s + (TYPES[k].cat === 'aa' ? n * TYPES[k].price : 0), 0); let v = 0; const h = {}; for (const k in eq) if (BM[k] && eq[k] > 0) v += h[k] = eq[k] * TYPES[k].price * BM[k][1] * age(k, y) * (1 + .08 * (S.m.mod[TYPES[k].cat] || 0));
+    const a = .75 * aa / (aa + v * 1.5 + 1); let hit = 0; const lost = {}; for (const k in h) { const i = Math.min(.8, a * BM[k][2]); hit += h[k] * (1 - i); lost[k] = one(k) ? eq[k] : Math.min(eq[k], eq[k] * i * .2); }
+    hit *= Math.sqrt(quality()); const t = T(o), all = t.val / (SC.ps * t.q * t.q); return { o, hit, stop: v ? 1 - hit / Math.sqrt(quality()) / v : 0, lost, men: Math.min(G.men * .3, hit * 11), val: Math.min(all * .1, hit * 1.1), ind: Math.min(.06, .5 * hit / Math.max(1, all)), soft: Math.min(.5, Math.max(.8 * hit * 10 / Math.max(1, G.men + eqOf(G.eq) * 10), .6 * Math.min(.3, hit * 11 / Math.max(1, G.men)))), all };
+  }
+  function bomb(p, eq0, tg) {
+    const no = bombNo(p); if (no) return { no }; const eq = {}; for (const x of bombKit(p)) { const n = clamp(Math.floor(+eq0[x.k] || 0), 0, x.n); if (x.ok && n) eq[x.k] = n; } if (!Object.keys(eq).length) return { no: 'Ən azı bir silah seçin' };
+    const x = bombPlan(p, eq), t = T(x.o), u = .8 + rnd() * .4, r = { p, o: x.o, from: bombFrom(p).p, stop: x.stop, men: 0, val: 0, ind: 0, lost: {}, eq }; S.sw = S.week;
+    for (const k in eq) { const n = one(k) ? eq[k] : Math.min(eq[k], Math.floor(x.lost[k] * u + rnd())); if (n) { S.m.inv[k].n -= n; r.lost[k] = n; } } trim();
+    if (tg === 'val') { r.val = Math.min(.12, x.val * u / Math.max(1, x.all)); t.val *= 1 - r.val; } else if (tg === 'ind') { r.ind = x.ind * u; t.ai = Math.max(.4, (t.ai || 1) * (1 - r.ind)); t.val *= 1 - r.ind * .3; S.agg = clamp(S.agg + 2, 0, 100); }
+    else { r.men = Math.round(x.men * u); t.men = Math.max(50, t.men - r.men); }
+    r.soft = x.soft * (tg === 'ind' ? .3 : 1) * u; (S.bm ??= {})[p] = Math.min(.6, (S.bm[p] || 0) + r.soft); r.bm = S.bm[p]; t.mor = clamp(t.mor - 1 - 6 * Math.min(1, r.soft * 2 + r.val * 5 + r.ind * 8), 10, 100); count('bmb'); const w = warWith(x.o, S.me); w[w.a === S.me ? 'ld' : 'la'] += r.men;
+    if (!S.of && !vasInfo(x.o).no && (t.mor < 30 || power(x.o) < power(S.me) * .3) && rnd() < .5) { S.of = { k: 'vas', o: x.o, t: S.week + 8 }; r.of = 1; news(`${nm(x.o)} bombalara dözmür: sülh üçün xərac təklif edir`, 1); }
+    news(`${P(p)[0]} uzaqdan vuruldu${r.men ? `, düşmən itkisi ${r.men}` : ''}`, 1); return r;
+  }
+  function bombed(e, w) { // düşmənin uzaqdan zərbəsi
+    if (year() < 1936 || w.w < 3 || SC.pol[e].tribe || rnd() > .09 || power(e) < power(S.me) * .2) return; const t = T(e), B = provs(e), L = provs(S.me).map(p => [p, Math.min(...B.slice(0, 40).map(b => kmPP(b, p)))]).filter(x => x[1] < (year() < 1960 ? 1200 : 4000)); if (!L.length) return;
+    const p = rnd() < .3 && L.some(x => x[0] === capOf(S.me)) ? capOf(S.me) : L[Math.floor(rnd() * L.length)][0], v = .006 * t.val / (SC.ps * t.q * t.q) * (.6 + rnd() * .8); t.val *= .996; let aa = 0; for (const k in S.m.inv) if (TYPES[k].cat === 'aa') aa += S.m.inv[k].n * TYPES[k].price * age(k, year());
+    const i = .85 * aa / (aa + v * 4 + 1), hit = v * (1 - i) * Math.sqrt(t.q), men = Math.round(Math.min(S.m.men * .01, hit * 8)), cash = Math.min(Math.max(0, S.m.cash) * .02, SC.pol[S.me].val * .004); S.m.men = Math.max(100, S.m.men - men); S.m.cash -= cash * (1 - i); S.m.mor = Math.max(10, S.m.mor - 1.5 * (1 - i)); trim();
+    S.sh = { p, from: B[0], w: S.week }; news(`${nm(e)} ${P(p)[0]} vilayətini uzaqdan vurdu: ${men} əsgər itkisi, ${Math.round(i * 100)}%-ni müdafiəniz dayandırdı`, 1);
+  }
   function world() {
+    for (const p in S.bm) { S.bm[p] *= .9; if (S.bm[p] < .03 || S.own[p] === S.me) delete S.bm[p]; }
     for (const v of [...S.vas]) if (v.l < 15 && rnd() < .06) { S.vas = S.vas.filter(x => x !== v); delete S.truce[v.o + '_' + S.me]; news(`${nm(v.o)} üsyan etdi və xərac verməkdən imtina etdi`, 1); if (!warWith(v.o, S.me)) { declare(v.o, S.me); warWith(v.o, S.me).nx = 3; } }
     const busy = {}; for (const w of S.wars) busy[w.a] = busy[w.d] = 1;
     rise(busy);
@@ -444,9 +504,9 @@ const Engine = (() => {
       if (mine) { // düşmən əks-hücumu
         const e = w.a === S.me ? w.d : w.a; 
         const al = diverters(e); if (al.length && rnd() < .07) { const j = al[Math.floor(rnd() * al.length)], L = border(j, e).filter(p => p !== capOf(e)); if (L.length && pcount(e) > SC.pol[e].pr.length * .6) { const p = L[Math.floor(rnd() * L.length)]; capture(j, p); news(`Müttəfiqiniz ${nm(j)} sizinlə birgə hücum edib ${P(p)[0]} vilayətini tutdu`, 1); } }
-        if (S.ev || w.w < w.nx) continue; w.nx = w.w + (w.cq ? 2 : 3) + Math.floor(rnd() * (w.cq ? 3 : 4));
-        const b = border(e, S.me); if (!b.length) continue; if (power(e) < power(S.me) * .2) continue;
-        const f = clamp(Math.min(1.2, .95 + .04 * EL()) * power(S.me) * (.65 + rnd() * .45) / power(e), S.reg ? .001 : .1, .7) * Math.max(.6, 1 - .12 * diverters(e).length); { const g = x => (S.forts[x] || 0) + 4 * (S.st[x]?.men || 0) / Math.max(1, free()); b.sort((x, y) => g(x) - g(y)); } S.ev = { p: b[Math.floor(rnd() * rnd() * b.length)], e, f }; news(`${nm(e)} ${P(S.ev.p)[0]} vilayətinə hücum edir`, 1); continue;
+        bombed(e, w); if (S.ev || w.w < w.nx) continue; const od = odds(e, S.me); w.nx = w.w + 2 + Math.floor(rnd() * (w.cq || od > 1 ? 2 : 4));
+        const b = border(e, S.me); if (!b.length) continue; if (power(e) < power(S.me) * .2 || (od < .45 && rnd() < .5)) continue; // zəif olanda qüvvə toplayır, güclü olanda tələsir
+        const f = clamp(Math.min(1.2, .93 + .04 * EL() + .01 * lvl()) * power(S.me) * (.7 + rnd() * .45) / power(e), S.reg ? .001 : .1, .7) * Math.max(.6, 1 - .12 * diverters(e).length); { const g = x => (S.forts[x] || 0) + 4 * (S.st[x]?.men || 0) / Math.max(1, free()); b.sort((x, y) => g(x) - g(y)); } S.ev = { p: b[Math.floor(rnd() * rnd() * b.length)], e, f }; news(`${nm(e)} ${P(S.ev.p)[0]} vilayətinə hücum edir`, 1); continue;
       }
       const r = power(w.a) / Math.max(.01, power(w.d) * 1.15); w.pr += clamp(9 * Math.log(r), -12, 12);
       for (const x of [w.a, w.d]) { T(x).men *= .994; T(x).val *= .995; }
@@ -455,13 +515,13 @@ const Engine = (() => {
     }
     const calm = S.reg && S.week < (S.w0 || 0) + 20; // yeni rayona ilk 20 həftə toxunmurlar
     unrest(calm, busy); rivals(calm, busy); const safe = j => allied(j, S.me) || isLord(j) || S.dm?.o === j, guard = S.lord && rnd() < .5; // xərac alan sizə toxunmur, başqalarını da çəkindirir
-    if (S.week > 10 && rnd() < .1) {
-      const i = Math.floor(rnd() * S.p.length);
-      if (T(i).alive && i !== S.me && !busy[i] && !SC.pol[i].tribe) { const c = neighbors(i).filter(j => !allied(i, j) && T(j).alive && !(S.truce[i + '_' + j] > S.week) && (j === S.me ? T(i).rel < -20 && !S.ev && !calm && !safe(i) && !guard : S.wars.length < 5 && !S.calm)).map(j => [j, power(i) / (power(j) + (vas(j) ? power(S.me) * .7 : 0))]).filter(x => x[1] > (x[0] === S.me ? 1.5 : 2)).sort((a, b) => a[1] - b[1]); if (c.length) declare(i, c[0][0]); }
+    for (let z = 0; z < 5 && S.week > 10; z++) { // hər həftə 5 ölkə vəziyyəti hesablayır
+      const i = Math.floor(rnd() * S.p.length); if (rnd() > .09) continue;
+      if (T(i).alive && i !== S.me && !busy[i] && !SC.pol[i].tribe) { const c = neighbors(i).filter(j => !allied(i, j) && T(j).alive && !(S.truce[i + '_' + j] > S.week) && (j === S.me ? T(i).rel < -20 && !S.ev && !calm && !safe(i) && !guard : S.wars.length < 6 && !S.calm)).map(j => [j, odds(i, j)]).filter(x => x[1] > (x[0] === S.me ? 1.4 : 1.6)).sort((a, b) => SC.pol[b[0]].gdp * Math.min(3, b[1]) - SC.pol[a[0]].gdp * Math.min(3, a[1])); if (c.length) { declare(i, c[0][0]); busy[i] = busy[c[0][0]] = 1; } }
     }
-    if (S.week > 6 && !calm && !guard && !S.ev && !myWars().length && rnd() < .045) { // qonşular özləri də hücuma gəlir
-      const L = neighbors(S.me).filter(j => T(j).alive && !busy[j] && !safe(j) && !S.trade.includes(j) && T(j).rel < 25 && !(S.truce[j + '_' + S.me] > S.week) && power(j) > power(S.me) * .35), M = L.filter(j => !SC.pol[j].tribe), C = M.length ? M : L;
-      if (C.length) { const e = C[Math.floor(rnd() * C.length)]; declare(e, S.me); warWith(e, S.me).nx = 2; news(`${nm(e)} sərhəddə qoşun yığır, 2 həftəyə hücum edə bilər`, 1); }
+    if (S.week > 6 && !calm && !guard && !S.ev && S.wars.filter(w => w.a === S.me || w.d === S.me).length < 2) { // qonşular özləri də hücuma gəlir
+      const L = neighbors(S.me).filter(j => T(j).alive && !busy[j] && !safe(j) && !S.trade.includes(j) && T(j).rel < 25 && !(S.truce[j + '_' + S.me] > S.week) && power(j) > power(S.me) * .35).map(j => [j, odds(j, S.me)]).sort((a, b) => b[1] - a[1]), M = L.filter(x => !SC.pol[x[0]].tribe), D = M.length ? M : L, C = D[0], two = C && C[1] < .9 && D[1] && C[1] + D[1][1] > .8 && !allied(D[1][0], S.me) ? D[1] : null; // tək gücü çatmayan rəqib ikinci qonşu ilə birləşir
+      if (C && (C[1] > .55 || two) && rnd() < (myWars().length ? .4 : 1) * clamp(.02 + .05 * C[1], .03, .12)) { const e = C[0], y = whyA(e); declare(e, S.me); warWith(e, S.me).nx = 1; if (two && !warWith(two[0], S.me)) { declare(two[0], S.me); warWith(two[0], S.me).nx = 3; news(`${nm(e)} və ${nm(two[0])} birləşib sizə qarşı çıxdı: 1–2 həftəyə hücum edəcəklər`, 1); } else news(`${nm(e)} ${y} və sərhəddə qoşun yığır: 1–2 həftəyə hücum edəcək`, 1); }
     }
     if (S.agg > 55 && !calm && rnd() < .03) { const e = neighbors(S.me).find(j => !busy[j] && !safe(j) && power(j) > power(S.me) * .9 && !(S.truce[j + '_' + S.me] > S.week)); if (e !== undefined) declare(e, S.me); }
   }
@@ -504,7 +564,7 @@ const Engine = (() => {
   const posted = p => { const g = spread(S.own[p]); return .6 * g.w[p] / g.s; };
   function garrisonOf(p) { // müdafiəçinin bu vilayətdəki qüvvəsi
     const o = S.own[p], t = T(o), n = pcount(o), c = P(capOf(o)), km = Math.hypot((P(p)[2] - c[2]) * Math.cos(c[3] * Math.PI / 180), P(p)[3] - c[3]) * 111, near = .45 + .55 * Math.exp(-km / 900), st = posted(p), mob = Math.min(S.reg ? .5 * power(S.me) / Math.max(.01, power(o)) : 9, clamp(1.5 / Math.sqrt(n), .14, .75) * near * (.85 + .3 * hash(p + 7)) * (capOf(o) === p ? 1.4 : 1)), f = (st + mob) / Math.max(1, S.wars.filter(w => w.a === o || w.d === o).length * .8), h = helpers(o, S.me);
-    const g = force(o, Math.min(.9, f), h); g.here = Math.round(g.men * st / (st + mob)); return g;
+    const g = force(o, Math.min(.9, f) * (1 - (S.bm?.[p] || 0)), h); g.here = Math.round(g.men * st / (st + mob)); return g;
   }
   function force(o, f, h) { const t = T(o), men = t.men * f + (h?.men || 0) * f, val = t.val * f + (h?.val || 0) * f; return { name: nm(o), men: Math.max(80, Math.round(men)), eq: arsenal(val, t.q, year(), SC.ps), q: +(t.q * (.7 + .35 * t.mor / 100)).toFixed(3), y: year(), h: h?.l?.length || 0, mod: {} }; }
   const myForce = (men, eq) => ({ name: nm(S.me), men: Math.round(men), eq, q: +quality().toFixed(3), y: year(), mod: { ...S.m.mod } });
@@ -536,6 +596,7 @@ const Engine = (() => {
     if (win && !deal) { for (const k in lossFoe.eq) { if (TYPES[k].cat === 'sea') continue; const n = lossFoe.eq[k] * (TYPES[k].air ? .06 : .2), a = Math.floor(n * .4 + rnd()), d = Math.round(n * .6); m.cash += lossFoe.eq[k] * TYPES[k].price * SC.ps * t.q * t.q * .03; if (a + d) { slot(k).n += a; slot(k).d += d; loot.eq[k] = [a, d]; } } if (att) m.cash += SC.pg[p] * .025 + (capOf(foe) === p ? SC.pol[foe].val * .2 : 0); }
     m.cash = Math.min(m.cash, c0 + SC.pol[S.me].val * .15 + (att && win && capOf(foe) === p ? SC.pol[foe].val * .2 : 0));
     let end = '';
+    if (win) count(att ? 'win' : 'def');
     if (att && win) { const nb = capOf(foe) === p ? nukeBlock(foe) : 0; if (nb) { end = 'nuke'; S.m.cash += SC.pol[foe].gdp * .03; stop(foe); news(`${nm(foe)} nüvə silahı ilə hədələdi: məcburi sülh, təzminat aldınız`, 1); } else { S.agg = clamp(S.agg + 3, 0, 100); end = capture(S.me, p); if (!end) { const more = P(p)[8].filter(j => S.own[j] === foe && capOf(foe) !== j).sort((x, y) => SC.pp[x] - SC.pp[y]).slice(0, Math.min(4, Math.floor(pcount(foe) / 40))); for (const j of more) { S.own[j] = S.me; delete S.forts[j]; if (SC.own[j] === S.me) delete S.integ[j]; else S.integ[j] = .3; took.push(j); } if (took.length) news(`Döyüşsüz təslim oldu: ${took.map(j => P(j)[0]).join(', ')}`, 1); } } }
     if (!att && !win) end = capture(foe, p) || 'lostp';
     if (!att) S.ev = null; if (deal) { m.cash += deal.cash || 0; if (deal.cash > 0) { t.val = Math.max(t.val * .5, t.val - deal.cash); if (w) w.gx = S.week + 12; } if (deal.peace) { stop(foe); news(`${nm(foe)} ilə döyüş meydanında sülh bağlandı`, 1); if (deal.vas) bind(foe, 50); } } trim(); loot.cash = m.cash - c0; return { back, dm, end, loot, took };
@@ -609,5 +670,5 @@ const Engine = (() => {
   const MIX = { cal: [{ can: 1.5, cav: .6 }, { cav: 1.8 }] };
   function histForce(h, s) { const n = s === 'a' ? h.na : h.nb, o = s === 'a' ? h.nb : h.na, by = {}, eq = {}, ks = types(h.y).filter(k => !TYPES[k].sp); for (const k of ks) if (TYPES[k].cat !== 'sea') by[k] = .5 / ks.length; const mx = MIX[h.id]?.[s === 'a' ? 0 : 1] || by; for (const k in mx) eq[k] = Math.round(n * mx[k] * .4 / (TYPES[k].price * 10)) || 1; const base = h.na / h.nb < 1.08 ? 1.35 * h.nb / h.na : 1; return { name: h[s], men: n, eq, q: s === 'a' ? +Math.min(2, base).toFixed(2) : 1, y: h.y, mod: {} }; }
 
-  return { init, scenario, era, types, arsenal, start, pack, load, get S() { return S; }, get SC() { return SC; }, set log(f) { log = f; }, close() { S = null; }, year, nm, P, provs, treaty, allied, gdp, pgdp, popOf, popP, FD, fdE, fdK, invest, investAuto, grow: () => baseGrow() + myGrow(), garrison, quality, power, army, aides, join, hurt, diverters, pool, attPool, defPool, joinP, moveTime, move, trim, scPower, price, warWith, myWars, B, buildCost, budget, build, advert, adCost, trade, loan, loanMax, devCost, develop, fortCost, fortify, frontier, SITE, SITEQ, siteName, siteLv, sitesFor, siteInc, siteCost, siteAll, siteOrd, siteNo, site, siteBest, siteBulk, box, boxTake, levy, levyGain, levyWait, recruitInfo, recruit, mercInfo, merc, capOf, capCost, capOrd, moveCap, CAPN, caps, capAdds, capAddCost, addCap, mainCap, dropCap, risk, rebs, rebSt, rebCost, rebForce, rebPay, rebPolice, rebEnd, market, known, makeW, navy, seller, importEq, reborn, dismiss, cost, order, repairCost, repair, sell, modCost, modern, tick, share, goal, EL, offline, declare, reach, canAttack, nukeBlock, nukes, garrisonOf, force, myForce, free, biome, settle, peaceInfo, peace, cede, demand, terms, aidCost, aid, pact, pactInfo, envoy, isLord, dmPay, dmYes, dmNo, lordFree, lordStop, ofYes, ofNo, vas, vasPay, vasInfo, vassal, vasRate, vasFree, vasDrift, RATE, foesOf, neighbors, eqOf, capture, H, histForce, news };
+  return { init, scenario, era, types, arsenal, start, pack, load, get S() { return S; }, get SC() { return SC; }, set log(f) { log = f; }, close() { S = null; }, year, nm, P, provs, treaty, allied, gdp, pgdp, popOf, popP, FD, fdE, fdK, invest, investAuto, grow: () => baseGrow() + myGrow(), garrison, quality, power, army, aides, join, hurt, diverters, pool, attPool, defPool, joinP, moveTime, move, trim, scPower, price, warWith, myWars, B, buildCost, budget, build, advert, adCost, trade, loan, loanMax, devCost, develop, fortCost, fortify, frontier, SITE, SITEQ, siteName, siteLv, sitesFor, siteInc, siteCost, siteAll, siteOrd, siteNo, site, siteBest, siteBulk, box, boxTake, levy, levyGain, levyWait, recruitInfo, recruit, mercInfo, merc, capOf, capCost, capOrd, moveCap, CAPN, caps, capAdds, capAddCost, addCap, mainCap, dropCap, risk, rebs, rebSt, rebCost, rebForce, rebPay, rebPolice, rebEnd, odds, milOf, bombNo, bombKit, bombPlan, bomb, bombFrom, gvs, gvTake, gvSwap, lvl, lvNeed, ceil, count, market, known, makeW, navy, seller, importEq, reborn, dismiss, cost, order, repairCost, repair, sell, modCost, modern, tick, share, goal, EL, offline, declare, reach, canAttack, nukeBlock, nukes, garrisonOf, force, myForce, free, biome, settle, peaceInfo, peace, cede, demand, terms, aidCost, aid, pact, pactInfo, envoy, isLord, dmPay, dmYes, dmNo, lordFree, lordStop, ofYes, ofNo, vas, vasPay, vasInfo, vassal, vasRate, vasFree, vasDrift, RATE, foesOf, neighbors, eqOf, capture, H, histForce, news };
 })();

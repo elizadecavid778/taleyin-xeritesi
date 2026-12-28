@@ -259,5 +259,6 @@ const Battle = (() => {
   }
   const ICO = {}, SHIP = { gal: 'boat', sai: 'boat', iro: 'ship', des: 'ship', lst: 'ship', car: 'flat', sub: 'subm' };
   const icon = (k, y) => ICO[k] ??= sprite(TYPES[k].g || SHIP[k], '#d9392b', y, 0, ['can', 'chr'].includes(TYPES[k].g) ? 21 : TYPES[k].g === 'ele' ? 23 : 26).toDataURL();
-  return { icon, reinforce, W, H, DT, COL, create, step, think, salvo, ammo, svWait, guns, SVR, cmd, auto, losses, sum, snap, unsnap, draw, G, range, sprite };
+  const hasIco = k => ICO[k] !== undefined;
+  return { icon, hasIco, reinforce, W, H, DT, COL, create, step, think, salvo, ammo, svWait, guns, SVR, cmd, auto, losses, sum, snap, unsnap, draw, G, range, sprite };
 })();
