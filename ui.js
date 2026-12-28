@@ -279,7 +279,7 @@ const won = () => E.provs(S.me).filter(p => E.SC.own[p] !== S.me).length;
 const QU = [['Bir bina tikməyə başla', () => S.m.ord.some(o => o.b || o.s) || Object.keys(S.site).length || Object.values(S.m.bl).some(x => x), 'Bazar və ya ferma hər həftə pul gətirir', 'me', '[data-a=sbulk],[data-a=site]'],
   ['Əsgər çağır', () => S.m.ord.some(o => o.m) || S.m.coh.length, 'Vilayəti və yaşı seçin, sonra çağırın', 'men', '[data-a=recruit]'],
   ['Texnika istehsal et', () => S.m.ord.some(o => o.k), 'Güclü texnika döyüşdə itkini azaldır', 'eq', '[data-a=eq]'],
-  ['Daimi istehsal qur', () => Object.values(S.m.auto).some(x => x), 'Siz oyunda olmayanda da ordu böyüyür', 'men', '[data-a=auto][data-v="men 1"]'],
+  ['Daimi istehsal qur', () => Object.values(S.m.auto).some(x => x), 'Siz oyunda olmayanda da texnika istehsal olunur', 'eq', '[data-a=auto]'],
   ['Turizm kampaniyası başlat', () => S.m.ad, '12 həftə gəlir artır', 'me', '[data-a=advert]'],
   ['İlk vilayəti tut', () => won(), 'Zəif qonşunu seçib hücum edin', 'war', '[data-a=attack]'],
   ['Bir dövləti məğlub et', () => S.won, 'Paytaxtını və vilayətlərini tutun', 'war', '[data-a=attack]'],
@@ -429,7 +429,7 @@ const V = {
     <div class="two" style="align-items:end"><label>Əsgər sayı<input type="number" id="rnn" min="0" max="${max}" value="${F.n}" inputmode="numeric"></label><input type="range" id="rn" min="0" max="${max}" value="${F.n}" aria-label="Əsgər sayı" style="height:44px"></div><p id="rnl">${rlab(r)}</p>
     ${btn('recruit', 'Çağır və təlimə göndər', '', 'go', max < 1)}${max < 1 ? `<small class="bad">${r.pool < 1 ? 'Uyğun adam qalmayıb: yaşı genişləndirin və ya başqa vilayət seçin.' : 'Pul çatmır.'}</small>` : ''}
     <small>Uzun təlim keyfiyyəti artırır. Məcburi çağırış ucuzdur və çox adam verir, amma ruhu azaldır.</small></div>
-    <div class="item"><div><h3>Daimi çağırış: ${num(m.auto.men || 0)} / həftə</h3><small>Oyunda olmayanda da işləyir (18–40 yaş, könüllü, 8 həftə təlim)</small></div><div class="row">${btn('auto', '−', 'men -1')}${btn('auto', '+', 'men 1')}</div></div>
+    <small>Sizin ölkədə əsgər öz-özünə artmır: yalnız siz çağıranda və ya muzdlu alanda çoxalır. Yaralılar sağalıb qayıdır. Rəqiblərin ordusu isə hər həftə artır.</small>
     ${m.ord.some(o => o.m) ? `<div><h3>Təlimdə</h3>${tbl(m.ord.filter(o => o.m).map(o => [`${num(o.m)} nəfər, ${o.a[0]}–${o.a[1]} yaş${o.r >= 0 ? ', ' + esc(E.P(o.r)[0]) : ''}`, o.w + ' həftə']))}</div>` : ''}
     ${m.coh.length ? `<div><h3>Son buraxılışlar</h3>${tbl(m.coh.map(c => [`${num(c[1])} nəfər, ${c[2][0]}–${c[2][1]} yaş${c[3] >= 0 ? ', ' + esc(E.P(c[3])[0]) : ''}`, nf(c[4] * 100) + '%']))}</div>` : ''}${btn('dismiss', `10%-ni tərxis et (−${num(m.men * .1)})`)}`;
   },

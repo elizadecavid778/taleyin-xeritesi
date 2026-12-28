@@ -1,0 +1,7 @@
+// oyunçunun əsgəri öz-özünə artmır (oyunda, oyundan kənarda, köhnə yaddaşda), bütün rəqiblərinki artır
+import {readFileSync as r} from 'node:fs';
+const E=new Function(r('data.js','utf8')+r('engine.js','utf8')+';return Engine')();E.init(JSON.parse(r('world.json')),JSON.parse(r('eras.json')));let bad=0;const ok=(c,t)=>{if(!c){bad++;console.log('SƏHV',t)}};
+for(const [y,n] of [[-323,E.scenario(-323).pol[0].name],[1530,'Səfəvilər'],[1914,'Osmanlı imperiyası'],[2026,'Azərbaycan']]){let S=E.start(y,E.scenario(y).pol.findIndex(q=>q.name===n));S.calm=true;S.m.auto.men=500;S=E.load(JSON.parse(JSON.stringify(E.pack())));const m0=S.m.men,b=S.p.map(t=>t.men),own=S.own.slice();let mx=m0;for(let i=0;i<156;i++){S.ev=S.dm=S.of=null;S.wars=[];S.rb={};E.tick();mx=Math.max(mx,S.m.men)}ok(mx<=m0,'özü artdı '+y+' '+m0+' '+mx);
+ const R=S.p.map((t,i)=>i).filter(i=>i!==S.me&&S.p[i].alive&&E.provs(i).length>=own.filter(o=>o===i).length),up=R.filter(i=>S.p[i].men>b[i]).length;console.log(y,n,'siz',m0,'→',S.m.men,'| artan rəqib',up+'/'+R.length,'orta x'+(R.reduce((s,i)=>s+S.p[i].men/b[i],0)/R.length).toFixed(2));ok(up>=R.length*.97,'artmayan rəqib '+R.filter(i=>S.p[i].men<=b[i]).slice(0,5).map(E.nm));
+ const o0=S.m.men;S.m.auto.men=500;E.offline(20*36e5);ok(S.m.men<=o0,'oyundan kənarda artdı');S.m.cash=1e6;const c=S.m.men;ok(!E.recruit({a0:18,a1:40,reg:-1,vol:1,wk:8},1000),'çağırış');for(let i=0;i<14;i++){S.ev=null;S.wars=[];E.tick()}ok(S.m.men>c,'çağırılan gəlmədi')}
+console.log(bad?'UĞURSUZ '+bad:'KEÇDİ');process.exit(bad?1:0);
