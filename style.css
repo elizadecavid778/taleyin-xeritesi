@@ -92,3 +92,23 @@ textarea{width:100%;font:13px/1.4 monospace;padding:10px;border-radius:5px;borde
 .lnk{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 16px;border-radius:5px;background:var(--red);color:#fff;font-weight:600;text-decoration:none}.steps{margin:0;padding-left:24px;display:grid;gap:8px}#xu{font-size:13px;width:100%}
 .wp{display:flex;gap:10px;align-items:center;min-width:0}.wp img{flex:none;background:#b9a878;border-radius:6px}.srcs,.moms{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.srcs{grid-template-columns:repeat(auto-fill,minmax(125px,1fr))}.buyb{position:sticky;bottom:-24px;background:#2a2721;display:grid;gap:8px;padding:10px 0 24px;border-top:1px solid var(--line)}.src{display:grid;gap:2px;text-align:left;justify-items:start;align-content:start;padding:8px 10px;min-height:56px;white-space:normal}.src small{color:inherit;opacity:.8}.moms{margin-top:8px}.sts{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:center;font-size:15px}.qn input{width:96px;min-width:0}
 .buyb .row{flex-wrap:nowrap}.buyb button{padding:6px 10px;min-width:44px}.buyb .go{flex:1}.buyb .qn input{width:70px;flex:1}
+/* telefon: barmaqla rahat oynamaq */
+html,body{overscroll-behavior:none}body{height:100dvh}button,summary{touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}#panel,#modal>div{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}#zbig,.dt{display:none}
+@media(max-width:860px),(max-height:500px) and (orientation:landscape){
+ #zbig{display:block;font-size:22px;padding:0}
+ #top{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:0 14px;min-height:50px}#top:not(:has(.st)){display:flex}#top .dts{display:none}#top h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#top .dt{display:block;font:400 13px/1.3 "Fira Sans",sans-serif;color:var(--dim)}#top .st{white-space:nowrap}
+ #tabs button:active,.go:active,.src:active{filter:brightness(1.3)}
+}
+@media(max-width:860px) and (orientation:portrait){
+ #zoom{grid-template-columns:auto auto;left:8px;bottom:8px}#zbig{grid-column:1/-1;width:100%}#toasts{top:60px}
+ body.big #panel{display:none}body.big{grid-template:auto minmax(0,1fr) auto auto/minmax(0,1fr);grid-template-areas:"top" "map" "guide" "tabs"}
+ #modal{place-items:end center;padding:24px 6px 6px}#modal>div{padding:18px 16px}#modal .foot{bottom:-18px;padding-bottom:18px;margin-bottom:-18px}.buyb{bottom:-18px;padding-bottom:18px}#hold{top:-18px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ body{grid-template:auto auto minmax(0,1fr) auto/minmax(0,1fr) minmax(300px,44%);grid-template-areas:"top top" "map guide" "map panel" "map tabs"}
+ #top{padding:3px 12px;min-height:42px}#top h1{font-size:20px}#top .dt{display:inline;margin-left:8px}#top .st b{font-size:17px}#guide{height:56px}#panel{padding:10px 12px}#tabs button{min-height:44px;font-size:13px;padding:2px 0}
+ body.big{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) auto;grid-template-areas:"top top" "map map" "guide tabs"}body.big #panel{display:none}body.big #tabs{width:330px}
+ #zoom{grid-template-columns:auto auto auto;left:8px;bottom:8px}#leg{display:none}#pace{width:200px;grid-template-columns:44px 44px 1fr;bottom:auto;top:8px;right:8px}#pace .play{grid-column:auto;height:50px;font-size:15px}#pace button{min-height:50px;padding:4px}#toasts{top:50px;right:46%}
+ #modal{padding:6px}#modal>div{padding:14px 18px;width:min(720px,100%)}#modal .foot{bottom:-14px;padding-bottom:14px;margin-bottom:-14px}.buyb{bottom:-14px;padding-bottom:14px}#hold{top:-14px}
+ #fight{grid-template:auto minmax(0,1fr)/minmax(0,1fr) 280px}#ftop{grid-area:1/1;padding:3px 10px}#fst{grid-area:2/1}#fbar{grid-area:1/2/3/3;overflow-y:auto;align-content:start;padding:8px;gap:6px;overscroll-behavior:contain}#fbar>div{width:100%}#fbar .ord{display:grid;grid-template-columns:1fr 1fr}#fbar .ctl button{flex:1;padding:8px 4px;font-size:15px}#fbar .grp{flex-wrap:wrap!important}#fbar button{padding:6px 8px;font-size:15px}#ftip{font-size:13px;padding:4px 10px;left:8px;bottom:6px;transform:none;max-width:calc(100% - 110px);text-align:left}
+}
