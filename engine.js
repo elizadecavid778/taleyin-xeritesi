@@ -133,7 +133,7 @@ const Engine = (() => {
   // məğlubiyyətdən sonra eyni dünyada bir rayonla davam etmək
   function reborn(p, t) {
     const old = S.me, reg = { p, t: t ? 1 : 0 }; if (S.over !== 'lost') return 'Ölkəniz hələ məğlub olmayıb'; const wasReg = !!S.reg; SC = scenario(S.y, reg); const me = SC.pol.length - 1, q = SC.pol[me], z = { men: q.mil, val: q.val, q: q.q, rel: 0, mor: 80, alive: 1 }; if (wasReg) S.p[me] = z; else { S.p.push(z); T(old).alive = 0; }
-    delete S.nm; S.cp = {}; S.hs = []; S.wc = {}; S.nof = {}; S.me = me; S.reg = reg; S.tw = t ? { p, k: TOWN } : null; S.w0 = S.week; S.own[p] = me; delete S.integ[p]; delete S.forts[p]; S.fc = {}; S.lk = {}; S.lkn = 0; S.city = {}; cv++; S.brk = {}; S.lf = []; S.pw = {}; S.bm = {}; S.dep = S.dmv = null; S.bun = {}; S.hits = {}; S.sh = null; S.tx = {}; S.au = {}; S.rb = {}; S.rc = {}; S.st = {}; S.mv = []; S.ev = null; S.pacts = []; S.vas = []; S.env = {}; S.lord = S.dm = S.of = null; S.trade = []; S.drain = {}; S.im = {}; S.agg = 0; S.over = ''; S.seen = 0; S.wars = S.wars.filter(w => w.a !== old && w.d !== old && w.a !== me && w.d !== me); for (const k in S.truce) if (k.split('_').includes(String(me))) delete S.truce[k]; S.p.forEach(x => x.rel = 0);
+    delete S.nm; S.cp = {}; S.hs = []; S.wc = {}; S.gd = {}; S.nof = {}; S.me = me; S.reg = reg; S.tw = t ? { p, k: TOWN } : null; S.w0 = S.week; S.own[p] = me; delete S.integ[p]; delete S.forts[p]; S.fc = {}; S.lk = {}; S.lkn = 0; S.city = {}; cv++; S.brk = {}; S.lf = []; S.pw = {}; S.bm = {}; S.dep = S.dmv = null; S.bun = {}; S.hits = {}; S.sh = null; S.tx = {}; S.au = {}; S.rb = {}; S.rc = {}; S.st = {}; S.mv = []; S.ev = null; S.pacts = []; S.vas = []; S.env = {}; S.lord = S.dm = S.of = null; S.trade = []; S.drain = {}; S.im = {}; S.agg = 0; S.over = ''; S.seen = 0; S.wars = S.wars.filter(w => w.a !== old && w.d !== old && w.a !== me && w.d !== me); for (const k in S.truce) if (k.split('_').includes(String(me))) delete S.truce[k]; S.p.forEach(x => x.rel = 0);
     delete S.cap; delete S.caps; S.m = newM(q); S.m.bx = S.week; const a = arsenal(q.val, q.q, year(), SC.ps); for (const k in a) S.m.inv[k] = { n: a[k], d: 0 }; news(`${q.name} müstəqilliyini elan etdi`, 1); return '';
   }
   function start(y, me, reg, el = 1) {
@@ -604,6 +604,18 @@ const Engine = (() => {
   function evForce(v) { // hücum edən ordu, qoşulanlarla birgə
     const H = (v.h || []).filter(j => T(j).alive), t = T(v.e), h = { men: 0, val: 0, l: H }; for (const j of H) { h.men += T(j).men * T(j).q / t.q; h.val += T(j).val * t.q / T(j).q; } const g = force(v.e, v.f, H.length ? h : undefined); if (H.length) g.name += ' və müttəfiqləri'; return g;
   }
+  /* hər ölkə ona hücum edənə cavab verir: S.gd = {itirən_alan: həftə}, w.rv = müharibədə gözləyən cavab hücumu */
+  const grudge = (a, b) => { (S.gd ??= {})[a + '_' + b] = S.week + 90; }, warsOf = i => S.wars.filter(w => w.a === i || w.d === i).length;
+  function revenge(w) {
+    const { o, p, t } = w.rv, e = w.a === o ? w.d : w.a; delete w.rv; if (!T(o).alive || !T(e).alive) return; const back = S.own[p] === e, b = border(o, e), q = back ? p : b[Math.floor(rnd() * b.length)]; if (q === undefined) return;
+    const k = clamp(.15 + .4 * power(o) / Math.max(.01, power(e)) * (warsOf(e) > 1 ? 1.5 : 1), .1, .85), win = rnd() < k; T(o).men *= win ? .985 : .97; T(e).men *= win ? .97 : .985; // rəqib başqa cəbhədə də vuruşursa, cavab daha tez alınır
+    if (win) { capture(o, q); news(`${nm(o)} cavab hücumu etdi: ${P(q)[0]} vilayətini ${nm(e)} ölkəsindən ${back ? 'geri ' : ''}aldı`); w.pr = 0; w.w = Math.min(w.w, 40); grudge(e, o); if (T(e).alive && S.wars.includes(w) && rnd() < .5) w.rv = { o: e, p: q, t: S.week + 3 + Math.floor(rnd() * 3) }; }
+    else news(`${nm(o)} ${nm(e)} ölkəsinə cavab hücumu etdi, amma dəf edildi`);
+  }
+  function avenge(busy) { // torpağını itirən ölkə, düşməni başqası ilə vuruşanda qisas alır
+    for (const k in S.gd) { if (S.gd[k] <= S.week) { delete S.gd[k]; continue; } const [a, b] = k.split('_').map(Number); if (!T(a)?.alive || !T(b)?.alive || a === S.me || b === S.me) { delete S.gd[k]; continue; }
+      if (S.calm || S.wars.length >= 12 || busy[a] || warWith(a, b) || allied(a, b) || !warsOf(b) || rnd() > .06 || !border(a, b).length || odds(a, b) < .7) continue; delete S.gd[k]; delete S.truce[a + '_' + b]; delete S.truce[b + '_' + a]; news(`${nm(a)} qisas alır: ${nm(b)} başqa cəbhədə vuruşarkən ona hücum etdi`); declare(a, b); busy[a] = busy[b] = 1; }
+  }
   function world() {
     depTick(); for (const p in S.hits) if (S.week - S.hits[p].w > 26) delete S.hits[p];
     for (const p in S.bm) { S.bm[p] *= .9; if (S.bm[p] < .03 || S.own[p] === S.me) delete S.bm[p]; }
@@ -627,7 +639,8 @@ const Engine = (() => {
       }
       const r = power(w.a) / Math.max(.01, power(w.d) * 1.15); w.pr += clamp(9 * Math.log(r), -12, 12);
       for (const x of [w.a, w.d]) { T(x).men *= .994; T(x).val *= .995; }
-      if (Math.abs(w.pr) > 26) { const [win, los] = w.pr > 0 ? [w.a, w.d] : [w.d, w.a], b = border(win, los); w.pr = 0; if (S.av[los] === undefined && power(win) > power(los) * 3 && rnd() < .2) { S.av[los] = win; S.wars = S.wars.filter(x => x !== w); news(`${nm(los)} ${nm(win)} ölkəsinə xərac verməyə başladı`); } else if (b.length) capture(win, b[Math.floor(rnd() * b.length)]); else S.wars = S.wars.filter(x => x !== w); }
+      if (Math.abs(w.pr) > 26) { const [win, los] = w.pr > 0 ? [w.a, w.d] : [w.d, w.a], b = border(win, los); w.pr = 0; if (S.av[los] === undefined && power(win) > power(los) * 3 && rnd() < .2) { S.av[los] = win; S.wars = S.wars.filter(x => x !== w); news(`${nm(los)} ${nm(win)} ölkəsinə xərac verməyə başladı`); } else if (b.length) { const p = b[Math.floor(rnd() * b.length)]; capture(win, p); grudge(los, win); if (T(los).alive) w.rv = { o: los, p, t: S.week + 2 + Math.floor(rnd() * 3) }; } else S.wars = S.wars.filter(x => x !== w); }
+      if (w.rv && S.week >= w.rv.t && S.wars.includes(w)) revenge(w);
       if (S.wars.includes(w) && S.wars.length < 12 && !S.calm && w.w > 2 && rnd() < .09) { // müttəfiqi müharibəyə qoşulur
         const [me1, foe] = rnd() < .65 ? [w.d, w.a] : [w.a, w.d], j = [...new Set([...neighbors(foe), ...neighbors(me1)])].find(i => i !== S.me && i !== me1 && i !== foe && T(i).alive && !busy[i] && !SC.pol[i].tribe && allied(i, me1) && !allied(i, foe) && !warWith(i, foe) && !(S.truce[i + '_' + foe] > S.week) && power(i) > power(foe) * .15); if (j !== undefined && foe !== S.me) { news(`${nm(j)} müttəfiqi ${nm(me1)} üçün müharibəyə qoşuldu`); declare(j, foe); busy[j] = 1; }
       }
@@ -635,7 +648,7 @@ const Engine = (() => {
       if (!S.wars.includes(w) && T(w.a).alive && T(w.d).alive) { S.truce[w.a + '_' + w.d] = S.truce[w.d + '_' + w.a] = S.week + 30; if (S.av[w.a] !== w.d && S.av[w.d] !== w.a) news(`${nm(w.a)} və ${nm(w.d)} sülh bağladı`); }
     }
     const calm = S.reg && S.week < (S.w0 || 0) + 20; // yeni rayona ilk 20 həftə toxunmurlar
-    foresight(calm); unrest(calm, busy); rivals(calm, busy); const safe = j => allied(j, S.me) || isLord(j) || S.dm?.o === j, guard = S.lord && rnd() < .5; // xərac alan sizə toxunmur, başqalarını da çəkindirir
+    avenge(busy); foresight(calm); unrest(calm, busy); rivals(calm, busy); const safe = j => allied(j, S.me) || isLord(j) || S.dm?.o === j, guard = S.lord && rnd() < .5; // xərac alan sizə toxunmur, başqalarını da çəkindirir
     for (let z = 0; z < 5 && S.week > 10; z++) { // hər həftə 5 ölkə vəziyyəti hesablayır
       const i = Math.floor(rnd() * S.p.length); if (rnd() > .11) continue;
       if (T(i).alive && i !== S.me && !busy[i] && !SC.pol[i].tribe) { const c = neighbors(i).filter(j => !allied(i, j) && T(j).alive && !(S.truce[i + '_' + j] > S.week) && (j === S.me ? T(i).rel < -20 && !S.ev && !calm && !safe(i) && !guard : S.wars.length < 9 && !S.calm)).map(j => [j, odds(i, j)]).filter(x => x[1] > (x[0] === S.me ? 1.4 : 1.6)).sort((a, b) => SC.pol[b[0]].gdp * Math.min(3, b[1]) - SC.pol[a[0]].gdp * Math.min(3, a[1])); if (c.length) { declare(i, c[0][0]); busy[i] = busy[c[0][0]] = 1; } }
