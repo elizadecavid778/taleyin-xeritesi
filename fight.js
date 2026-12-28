@@ -6,7 +6,7 @@ const inMod = () => $('modal').hidden === false;
 /* ---------- hazırlıq ---------- */
 let prep = null;
 function prepare(p) { // hücum
-  const no = E.canAttack(p); if (no) return toast(no, 1); if (spd) spd0 = spd; spd = 0; const r = E.reach(p), A = E.attPool(p); prep = { pool: A.eq, p, foe: S.own[p], att: 1, G: E.garrisonOf(p), home: A.men, lift: r.land ? 1e12 : r.lift, land: r.land, hp: E.aides(S.own[p]) }; setup();
+  const no = E.canAttack(p); if (no) return toast(no, 1); if (spd) spd0 = spd; spd = 0; E.look(p); const r = E.reach(p), A = E.attPool(p); prep = { pool: A.eq, p, foe: S.own[p], att: 1, G: E.garrisonOf(p), home: A.men, lift: r.land ? 1e12 : r.lift, land: r.land, hp: E.aides(S.own[p]) }; setup();
 }
 function raid() { // müdafiə
   const v = S.ev; if (!v) return; if (spd) spd0 = spd; spd = 0; const D = E.defPool(v.p); prep = { pool: D.eq, p: v.p, foe: v.e, att: 0, G: E.force(v.e, v.f), home: D.men, lift: 1e12, land: 1, hp: E.aides(v.e) }; setup();
@@ -25,8 +25,8 @@ const odds = r => r > 1.2 ? ['Üstünlük sizdədir', 'good'] : r > .85 ? ['Qüv
 const full = P => { const F = E.join(E.myForce(P.men, P.eq), P.hp.filter(h => h.on).map(h => h.G)); return P.att ? P.land ? F : { ...F, q: F.q * (1 + E.navy()) } : E.P(P.p)[6] ? { ...F, q: F.q * (1 + E.navy()) } : F; }; // siz + müttəfiqlər
 /* düşmən də qoşununun 20%-ni yedəkdə saxlayır */
 const cut = (G, k) => { const eq = {}; for (const t in G.eq) { const r = Math.floor(G.eq[t] * .2), n = k < .5 ? r : G.eq[t] - r; if (n > 0) eq[t] = n; } const r = Math.floor(G.men * .2); return { ...G, men: k < .5 ? r : G.men - r, eq }; };
-const trN = p => 2 + (S.forts[p] || 0) + (E.caps().includes(p) ? 2 : 0); // səngər sayı: istehkam və paytaxt
-const mk = (P, seed) => { const me = full(P), en = P.G.men >= 1000 ? cut(P.G, .8) : P.G, b = Battle.create({ seed, bi: E.biome(P.p), A: P.att ? me : en, B: P.att ? en : me, fort: P.att ? .06 : Math.min(.65, defBase(E.year()) + .03 * S.m.bl.qal + (S.st[P.p] ? .05 : 0) + .04 * (S.forts[P.p] || 0)) }); b.rs = {}; if (hasR(P)) b.rs[P.att ? 'A' : 'B'] = { f: resF(P) }; if (en !== P.G) b.rs[P.att ? 'B' : 'A'] = { f: cut(P.G, .2) }; return b; };
+const trN = p => 2 + (S.forts[p] || 0) + (E.caps().includes(p) ? 2 + Math.floor(E.cityLv(p, 'div') / 3) : 0); // səngər sayı: istehkam və paytaxt
+const mk = (P, seed) => { const me = full(P), en = P.G.men >= 1000 ? cut(P.G, .8) : P.G, b = Battle.create({ seed, bi: E.biome(P.p), A: P.att ? me : en, B: P.att ? en : me, fort: P.att ? .06 : Math.min(.65, defBase(E.year()) + .03 * S.m.bl.qal + (S.st[P.p] ? .05 : 0) + .04 * (S.forts[P.p] || 0) + .01 * (E.caps().includes(P.p) ? E.cityLv(P.p, 'div') : 0)) }); b.rs = {}; if (hasR(P)) b.rs[P.att ? 'A' : 'B'] = { f: resF(P) }; if (en !== P.G) b.rs[P.att ? 'B' : 'A'] = { f: cut(P.G, .2) }; return b; };
 act.ally = v => reD(() => { const h = prep.hp.find(h => h.o === +v); h.on = h.on ? 0 : 1; });
 /* udma ehtimalı: eyni qüvvələrlə 8 müxtəlif meydanda sınaq döyüşü, hissə-hissə hesablanır ki, ekran donmasın */
 let simN = 0;
