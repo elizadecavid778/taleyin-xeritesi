@@ -43,7 +43,7 @@ function buildMap(w) {
 }
 const own = i => S ? S.own[i] : E.scenario(NY).own[i];
 const LAND = ['#d9c58e', '#c2ae72', '#e6d6a8', '#b7a878', '#d6b37c', '#c9b98f', '#e0c795', '#a9a06c', '#cfa876', '#d8cfa4', '#b89c68', '#e9ddbb'];
-const HITC = '#ff9a1f', hitW = {}, hitOn = i => S?.hits?.[i] && S.week - S.hits[i].w <= 16 && !(hitW[i] > performance.now()); // raket çatana qədər rəng dəyişmir
+const HITC = '#050505', hitW = {}, hitOn = i => S?.hits?.[i] && S.week - S.hits[i].w <= 16 && !(hitW[i] > performance.now()); // raket çatana qədər rəng dəyişmir
 function color(o) {
   if (S) { if (o === S.me) return '#d8392b'; if (E.warWith(o, S.me)) return '#3f454c'; if (E.vas(o)) return '#c98fb8'; if (E.isLord(o)) return '#7d5ba6'; if (S.pacts.includes(o) || (E.treaty(o, S.me) && E.allied(o, S.me))) return '#74b3a2'; } else if (o === pick) return '#d8392b';
   return LAND[(o * 7 + (o >> 3)) % 12];
@@ -69,7 +69,7 @@ function drawMap() {
   const vis = []; shp.forEach((s, i) => { if (SX(s.b[2]) > 0 && SX(s.b[0]) < vw && SY(s.b[3]) > 0 && SY(s.b[1]) < vh) vis.push(i); });
   const cc = {}; for (const i of vis) { const o = own(i); cx.fillStyle = cc[o] ??= color(o); cx.fill(shp[i].path); }
   if (safOn()) for (const i of vis) if (own(i) === S.me) { cx.fillStyle = safC(E.safety(i).v); cx.fill(shp[i].path); }
-  if (S && !safOn()) for (const i of vis) if (hitOn(i)) { cx.globalAlpha = clamp(1 - (S.week - S.hits[i].w) / 26, .55, .95); cx.fillStyle = HITC; cx.fill(shp[i].path); cx.globalAlpha = 1; } // uzaqdan vurulan yerlər
+  if (S && !safOn()) for (const i of vis) if (hitOn(i)) { cx.globalAlpha = clamp(1.1 - (S.week - S.hits[i].w) / 40, .75, 1); cx.fillStyle = HITC; cx.fill(shp[i].path); cx.globalAlpha = 1; } // uzaqdan vurulan yerlər
   if (!S && mode && regP >= 0 && tab === 'new') { cx.fillStyle = '#ffd97a'; cx.fill(shp[regP].path); }
   if (view.k > 3) { cx.strokeStyle = '#5d4d2b55'; cx.lineWidth = .8 / view.k; for (const i of vis) cx.stroke(shp[i].path); }
   const front = i => S && (own(i) === S.me || E.warWith(own(i), S.me)); // öz və düşmən vilayətləri həmişə parça-parça görünür
@@ -134,7 +134,7 @@ function bombRes(r) { // zərbənin tam hesabatı
 }
 function hitT() {
   const L = Object.entries(S.hits || {}).sort((a, b) => b[1].w - a[1].w); if (!L.length) return ''; const sm = me => { const t = { men: 0, eq: {}, cash: 0, ind: 0 }; for (const [, h] of L) if (h.me === me) { t.men += h.men; t.cash += h.cash; for (const k in h.eq) t.eq[k] = (t.eq[k] || 0) + h.eq[k]; } return t; }, a = sm(1), b = sm(0);
-  return `<div id="hits"><h3><i class="hc"></i>Uzaqdan vurulan yerlər</h3>${L.some(x => x[1].me) ? `<p><b>Düşmənin cəmi itkisi:</b> ${hitLine(a)}.</p>` : ''}${L.some(x => !x[1].me) ? `<p><b>Sizin cəmi itkiniz:</b> <span class="bad">${hitLine(b)}</span>.</p>` : ''}${L.slice(0, 10).map(([p, h]) => `<div class="item"><div><h3>${esc(E.P(+p)[0])}</h3><small>${h.me ? 'Siz vurmusunuz' : `${esc(E.nm(h.o))} vurub`}, ${ago(S.week - h.w)}. ${h.me ? 'Düşmən itirib' : 'İtirmisiniz'}: ${hitLine(h)}</small></div>${btn('htg', 'Göstər', p)}</div>`).join('')}<small>Son 26 həftənin zərbələri. Xəritədə narıncı rəng 16 həftə qalır.</small></div>`;
+  return `<div id="hits"><h3><i class="hc"></i>Uzaqdan vurulan yerlər</h3>${L.some(x => x[1].me) ? `<p><b>Düşmənin cəmi itkisi:</b> ${hitLine(a)}.</p>` : ''}${L.some(x => !x[1].me) ? `<p><b>Sizin cəmi itkiniz:</b> <span class="bad">${hitLine(b)}</span>.</p>` : ''}${L.slice(0, 10).map(([p, h]) => `<div class="item"><div><h3>${esc(E.P(+p)[0])}</h3><small>${h.me ? 'Siz vurmusunuz' : `${esc(E.nm(h.o))} vurub`}, ${ago(S.week - h.w)}. ${h.me ? 'Düşmən itirib' : 'İtirmisiniz'}: ${hitLine(h)}</small></div>${btn('htg', 'Göstər', p)}</div>`).join('')}<small>Son 26 həftənin zərbələri. Xəritədə qara rəng 16 həftə qalır.</small></div>`;
 }
 function bombShow() { const s = S.sh; if (s && s.w === S.week && !s.z) { s.z = 1; shoot(s.from, s.p, 3, 0, 1); setTimeout(() => S && toast(`${E.P(s.p)[0]} uzaqdan vuruldu! ${s.men === undefined ? '' : `İtkiniz: ${hitLine(s)}. Müdafiəniz zərbənin ${nf(s.stop * 100)}%-ni dayandırdı${s.dep ? '. Bura texnika bazanızdır' : ''}`}`, 1), still ? 0 : 1300); } }
 
