@@ -1,0 +1,9 @@
+// illər keçdikcə texnika: say artır, köhnə silah əvəz olunur, yeni silah gəlir, pul yoxdursa dayanır
+import {readFileSync as r} from 'node:fs';
+const [E,TY]=new Function(r('data.js','utf8')+r('engine.js','utf8')+';return [Engine,TYPES]')();E.init(JSON.parse(r('world.json')),JSON.parse(r('eras.json')));let bad=0;const ok=(c,t)=>{if(!c){bad++;console.log('SƏHV',t)}};
+const st=(y,n)=>E.start(y,E.scenario(y).pol.findIndex(q=>q.name===n)),wk=S=>{S.ev=S.dm=S.of=null;S.wars=[];S.rb={};E.tick()},val=S=>Object.entries(S.m.inv).reduce((a,[k,v])=>a+(TY[k].cat==='sea'?0:v.n*TY[k].price),0);
+for(const [y,n,Y] of [[1530,'Səfəvilər',10],[1914,'Osmanlı imperiyası',26],[2026,'Azərbaycan',10]]){const S=st(y,n);S.calm=true;const v0=val(S),k0=Object.keys(S.m.inv).filter(k=>S.m.inv[k].n>0),L=[v0];let stop=0;for(let i=0;i<Y*52;i++){if(S.week%13===0&&(E.budget().net<=0||S.m.cash<=0))stop++;wk(S);if(S.week%52===0)L.push(val(S))}
+ const nw=Object.keys(S.m.inv).filter(k=>S.m.inv[k].n>0&&!k0.includes(k)),mn=Math.min(...Object.values(S.m.inv).map(v=>v.n));console.log(y,n,Y,'il: texnika dəyəri x'+(val(S)/v0).toFixed(2),'yeni növlər',nw.map(k=>TY[k].name).join(', ')||'yoxdur','| dayanan rüb',stop,'| xəzinə',Math.round(S.m.cash),'| '+S.news.find(x=>/əlavə olundu/.test(x[1]))?.[1]);
+ ok(val(S)>v0*1.25,'artmır '+y);ok(val(S)<v0*12,'həddən çox '+y);ok(L.every((v,i)=>!i||v>=L[i-1]*.97),'azalan il');ok(mn>=0&&Object.values(S.m.inv).every(v=>Number.isInteger(v.n)),'kəsr say');if(y===1914)ok(nw.length>=4&&(S.m.inv.cav?.n||0)<1e9,'yeni silah gəlmir')}
+{const S=st(2026,'Azərbaycan');S.m.cash=-1e6;const v=val(S);for(let i=0;i<30;i++){S.m.cash=-1e6;wk(S)}ok(val(S)<=v*1.001,'pulsuz da artır');const d=JSON.parse(JSON.stringify(E.pack()));delete d.m.yc;delete d.m.yg;const Q=E.load(d);for(let i=0;i<30;i++)wk(Q);ok(1,'')}
+console.log(bad?'UĞURSUZ '+bad:'KEÇDİ');process.exit(bad?1:0);
