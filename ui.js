@@ -21,7 +21,7 @@ function whyOff(a, v) {
 const kv = o => `<div class="kv">${o.map(([k, v, c]) => `<div><b class="${c || ''}">${v}</b><span>${k}</span></div>`).join('')}</div>`;
 const tbl = r => `<table>${r.map(x => `<tr><td>${x[0]}<td>${x[1]}`).join('')}</table>`;
 const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
-let S = null, tab = 'me', sel = -1, spd = 0, spd0 = 0, spdL = 1, last = 0, dirty = true, ownDirty = true, ready = false, busy = false;
+let S = null, tab = 'me', sel = -1, spd = 0, spd0 = 0, spdL = 1, last = 0, dirty = true, ownDirty = true, ready = false, busy = false, owed = 0;
 let store = { slots: [], cur: null, xp: 0, wins: 0, del: {}, nick: '' }, NY = 2026, pick = 0, query = '';
 const F = { a0: 18, a1: 35, reg: -1, vol: 1, wk: 8, n: 0 }; let how = 'make', pv = 'prov', wq = '', ws = 'pw', wall = 0;
 const tname = (k, y) => k === 'inf' ? infName(y) : TYPES[k].name;
@@ -44,6 +44,22 @@ function buildMap(w) {
 const own = i => S ? S.own[i] : E.scenario(NY).own[i];
 const LAND = ['#d9c58e', '#c2ae72', '#e6d6a8', '#b7a878', '#d6b37c', '#c9b98f', '#e0c795', '#a9a06c', '#cfa876', '#d8cfa4', '#b89c68', '#e9ddbb'];
 const HITC = '#050505', hitW = {}, hitOn = i => S?.hits?.[i] && S.week - S.hits[i].w <= 16 && !(hitW[i] > performance.now()); // raket çatana qədər rəng dəyişmir
+/* zərbə izi: vilayət öz rəngində qalır, üstündə balaca yanıq çuxurlar olur; zərbə çoxaldıqca çuxur da çoxalır */
+const crP = {}, crX = document.createElement('canvas').getContext('2d');
+function crPts(i) { // vilayətin içində bir-birindən aralı 22 nöqtə, həmişə eyni yerdə
+  if (crP[i]) return crP[i]; const s = shp[i], [x0, y0, x1, y1] = s.b, L = []; let q = i * 7919 + 13; const R = () => (q = (q * 16807 + 11) % 2147483647) / 2147483647;
+  for (let n = 0; n < 22; n++) { let b = null, bd = -1; for (let t = 0; t < 26; t++) { const x = x0 + R() * (x1 - x0), y = y0 + R() * (y1 - y0); if (!crX.isPointInPath(s.path, x, y)) continue; const d = L.reduce((m, p) => Math.min(m, Math.hypot(p[0] - x, p[1] - y)), 1e9); if (d > bd) { bd = d; b = [x, y, .7 + R() * .7, R() * 6.28]; } } if (b) L.push(b); }
+  return crP[i] = L.length ? L : [[s.c[0], s.c[1], 1, 0]];
+}
+function craters(i) {
+  const s = shp[i], h = S.hits[i], r0 = clamp(Math.sqrt((s.b[2] - s.b[0]) * (s.b[3] - s.b[1])) * .032, 1.1 / view.k, 7 / view.k), L = crPts(i), n = Math.min(L.length, 5 + h.n * 3), cl = r0 * view.k > 2; cx.save(); if (cl) cx.clip(s.path); // uzaqdan baxanda kəsməyə ehtiyac yoxdur
+  const dot = (x, y, r, c, a) => { cx.globalAlpha = a; cx.fillStyle = c; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fill(); }, F = clamp(1.1 - (S.week - h.w) / 40, .7, 1);
+  if (!cl) { for (const [q, c, o] of [[1.9, '#1a120b', .28], [1, HITC, 1]]) { cx.globalAlpha = o * F; cx.fillStyle = c; cx.beginPath(); for (let j = 0; j < n; j++) { const [x, y, m] = L[j], r = r0 * m * q; cx.moveTo(x + r, y); cx.arc(x, y, r, 0, 7); } cx.fill(); } cx.restore(); return; } // uzaqdan: sadə nöqtələr
+  for (let j = 0; j < n; j++) { const [x, y, m, a] = L[j], r = r0 * m; dot(x, y, r * 1.9, '#1a120b', .28 * F); // yanıq həlqə
+    if (r * view.k > 2.2) { for (let t = 0; t < 6; t++) { const g = a + t * 1.05, d = r * (1.9 + (t * 37 % 10) / 14); dot(x + Math.cos(g) * d, y + Math.sin(g) * d, r * .2, '#1a120b', .6 * F); } dot(x, y, r * 1.18, '#c9a878', .75 * F); } // atılan torpaq və kənar
+    dot(x, y, r, '#2a1c12', F); dot(x - r * .14, y - r * .16, r * .74, HITC, F); }
+  cx.restore(); cx.globalAlpha = 1;
+}
 function color(o) {
   if (S) { if (o === S.me) return '#d8392b'; if (E.warWith(o, S.me)) return '#3f454c'; if (E.vas(o)) return '#c98fb8'; if (E.isLord(o)) return '#7d5ba6'; if (S.pacts.includes(o) || (E.treaty(o, S.me) && E.allied(o, S.me))) return '#74b3a2'; } else if (o === pick) return '#d8392b';
   return LAND[(o * 7 + (o >> 3)) % 12];
@@ -69,7 +85,7 @@ function drawMap() {
   const vis = []; shp.forEach((s, i) => { if (SX(s.b[2]) > 0 && SX(s.b[0]) < vw && SY(s.b[3]) > 0 && SY(s.b[1]) < vh) vis.push(i); });
   const cc = {}; for (const i of vis) { const o = own(i); cx.fillStyle = cc[o] ??= color(o); cx.fill(shp[i].path); }
   if (safOn()) for (const i of vis) if (own(i) === S.me) { cx.fillStyle = safC(E.safety(i).v); cx.fill(shp[i].path); }
-  if (S && !safOn()) for (const i of vis) if (hitOn(i)) { cx.globalAlpha = clamp(1.1 - (S.week - S.hits[i].w) / 40, .75, 1); cx.fillStyle = HITC; cx.fill(shp[i].path); cx.globalAlpha = 1; } // uzaqdan vurulan yerlər
+  if (S && !safOn()) for (const i of vis) if (hitOn(i)) craters(i); // uzaqdan vurulan yerlər
   if (!S && mode && regP >= 0 && tab === 'new') { cx.fillStyle = '#ffd97a'; cx.fill(shp[regP].path); }
   if (view.k > 3) { cx.strokeStyle = '#5d4d2b55'; cx.lineWidth = .8 / view.k; for (const i of vis) cx.stroke(shp[i].path); }
   const front = i => S && (own(i) === S.me || E.warWith(own(i), S.me)); // öz və düşmən vilayətləri həmişə parça-parça görünür
@@ -134,7 +150,7 @@ function bombRes(r) { // zərbənin tam hesabatı
 }
 function hitT() {
   const L = Object.entries(S.hits || {}).sort((a, b) => b[1].w - a[1].w); if (!L.length) return ''; const sm = me => { const t = { men: 0, eq: {}, cash: 0, ind: 0 }; for (const [, h] of L) if (h.me === me) { t.men += h.men; t.cash += h.cash; for (const k in h.eq) t.eq[k] = (t.eq[k] || 0) + h.eq[k]; } return t; }, a = sm(1), b = sm(0);
-  return `<div id="hits"><h3><i class="hc"></i>Uzaqdan vurulan yerlər</h3>${L.some(x => x[1].me) ? `<p><b>Düşmənin cəmi itkisi:</b> ${hitLine(a)}.</p>` : ''}${L.some(x => !x[1].me) ? `<p><b>Sizin cəmi itkiniz:</b> <span class="bad">${hitLine(b)}</span>.</p>` : ''}${L.slice(0, 10).map(([p, h]) => `<div class="item"><div><h3>${esc(E.P(+p)[0])}</h3><small>${h.me ? 'Siz vurmusunuz' : `${esc(E.nm(h.o))} vurub`}, ${ago(S.week - h.w)}. ${h.me ? 'Düşmən itirib' : 'İtirmisiniz'}: ${hitLine(h)}</small></div>${btn('htg', 'Göstər', p)}</div>`).join('')}<small>Son 26 həftənin zərbələri. Xəritədə qara rəng 16 həftə qalır.</small></div>`;
+  return `<div id="hits"><h3><i class="hc"></i>Uzaqdan vurulan yerlər</h3>${L.some(x => x[1].me) ? `<p><b>Düşmənin cəmi itkisi:</b> ${hitLine(a)}.</p>` : ''}${L.some(x => !x[1].me) ? `<p><b>Sizin cəmi itkiniz:</b> <span class="bad">${hitLine(b)}</span>.</p>` : ''}${L.slice(0, 10).map(([p, h]) => `<div class="item"><div><h3>${esc(E.P(+p)[0])}</h3><small>${h.me ? 'Siz vurmusunuz' : `${esc(E.nm(h.o))} vurub`}, ${ago(S.week - h.w)}. ${h.me ? 'Düşmən itirib' : 'İtirmisiniz'}: ${hitLine(h)}</small></div>${btn('htg', 'Göstər', p)}</div>`).join('')}<small>Son 26 həftənin zərbələri. Xəritədə çuxurlar 16 həftə qalır.</small></div>`;
 }
 function bombShow() { const s = S.sh; if (s && s.w === S.week && !s.z) { s.z = 1; shoot(s.from, s.p, 3, 0, 1); setTimeout(() => S && toast(`${E.P(s.p)[0]} uzaqdan vuruldu! ${s.men === undefined ? '' : `İtkiniz: ${hitLine(s)}. Müdafiəniz zərbənin ${nf(s.stop * 100)}%-ni dayandırdı${s.dep ? '. Bura texnika bazanızdır' : ''}`}`, 1), still ? 0 : 1300); } }
 
@@ -280,7 +296,7 @@ const act_help = `<h2>Necə oynanır</h2>${tblH([['Bələdçi', 'Ekrandakı zola
 
 /* ---------- ekranlar ---------- */
 function head() {
-  $('leg').hidden = !S; if (S) { const f = E.myWars().length, al = S.p.some((t, i) => i !== S.me && t.alive && (S.pacts.includes(i) || (E.treaty(i, S.me) && E.allied(i, S.me)))); $('leg').innerHTML = safOn() ? ['#3f9d5a|Təhlükəsiz', '#e3b93b|Orta', '#b3372a|Təhlükəli'].map(x => `<span><i style="background:${x.split('|')[0]}"></i>${x.split('|')[1]}</span>`).join('') : [['#d8392b', 'Siz'], ...(Object.keys(S.hits || {}).some(p => S.week - S.hits[p].w <= 16) ? [[HITC, 'Vurulan']] : []), ...(al ? [['#74b3a2', 'İttifaqçı']] : []), ...(S.vas.length ? [['#c98fb8', 'Xərac verən']] : []), ...(S.lord ? [['#7d5ba6', 'Xərac alan']] : []), ...(f ? [['#3f454c', 'Düşmən']] : [])].map(([c, n]) => `<span><i style="background:${c}"></i>${n}</span>`).join(''); }
+  $('leg').hidden = !S; if (S) { const f = E.myWars().length, al = S.p.some((t, i) => i !== S.me && t.alive && (S.pacts.includes(i) || (E.treaty(i, S.me) && E.allied(i, S.me)))); $('leg').innerHTML = safOn() ? ['#3f9d5a|Təhlükəsiz', '#e3b93b|Orta', '#b3372a|Təhlükəli'].map(x => `<span><i style="background:${x.split('|')[0]}"></i>${x.split('|')[1]}</span>`).join('') : [['#d8392b', 'Siz'], ...(Object.keys(S.hits || {}).some(p => S.week - S.hits[p].w <= 16) ? [[HITC, 'Vurulan']] : []), ...(al ? [['#74b3a2', 'İttifaqçı']] : []), ...(S.vas.length ? [['#c98fb8', 'Xərac verən']] : []), ...(S.lord ? [['#7d5ba6', 'Xərac alan']] : []), ...(f ? [['#3f454c', 'Düşmən']] : [])].map(([c, n]) => `<span><i style="background:${c === HITC ? 'radial-gradient(circle,#050505 42%,#c9a878 46% 58%,transparent 62%)' : c}"></i>${n}</span>`).join(''); }
   if (!S) { $('top').innerHTML = `<h1>Taleyin xəritəsi</h1><span class="dim hideS">İli və dövləti seç, ordunu yığ, vilayətləri tut</span>`; return; }
   const m = S.m, b = E.budget();
   $('top').innerHTML = `<h1>${esc(E.nm(S.me))}<small class="dt">${date()}</small></h1><div class="st"><b class="${m.cash < 0 ? 'bad' : ''}">${usd(m.cash)}</b><span class="${b.net < 0 ? 'bad' : ''}">${b.net < 0 ? '' : '+'}${usd(b.net)} / həftə</span></div><div class="st"><b>${num(m.men)}</b><span>hərbçi</span></div><div class="st"><b>${pw(E.power(S.me))}</b><span>güc</span></div><div class="st hideS"><b>${nf(m.mor)}%</b><span>ruh yüksəkliyi</span></div><div class="st dts"><b>${date()}</b><span>${E.provs(S.me).length} vilayət</span></div>`;
@@ -442,7 +458,7 @@ const V = {
     <details id="dbl"><summary>Dövlət binaları</summary>${m.ord.filter(o => o.b).map(o => `<p class="dim">${E.B[o.b][0]} tikilir, ${o.w} həftə qalıb</p><div class="bar"><i style="width:${100 - o.w / o.t * 100}%"></i></div>`).join('')}${Object.entries(E.B).map(([k, x]) => `<div class="item"><div><h3>${x[0]}, səviyyə ${m.bl[k]}</h3><small>Hər səviyyə: ${x[1]}</small></div>${btn('build', m.bl[k] >= 10 ? 'Tam' : usd(E.buildCost(k)), k, '', m.bl[k] >= 10 || m.cash < E.buildCost(k) || m.ord.some(o => o.b))}</div>`).join('')}</details>
     ${accT()}
     <div class="row">${btn('snd', Snd.on ? 'Səs açıqdır' : 'Səs bağlıdır', '', Snd.on ? 'on' : '')}${btn('mus', Snd.mus ? 'Musiqi açıqdır' : 'Musiqi bağlıdır', '', Snd.mus ? 'on' : '')}${btn('ar', m.ar === 0 ? 'Avtomatik təmir bağlıdır' : 'Avtomatik təmir açıqdır', '', m.ar === 0 ? '' : 'on')}</div>
-    <div class="row">${btn('help', 'Necə oynanır')}${btn('gd', store.gd === 0 ? 'Bələdçi bağlıdır' : 'Bələdçi açıqdır', '', store.gd === 0 ? '' : 'on')}${btn('calm', S.calm ? 'Digər ölkələr döyüşmür' : 'Digər ölkələr də döyüşür')}${btn('menu', 'Kampaniyalarım və yeni oyun')}</div><small>${cok ? 'Oyun hesabınızda saxlanılır.' : 'Oyun bu brauzerdə saxlanılır.'} Bağlayanda da vaxt gedir: 20 dəqiqə = 1 həftə, ən çoxu 24 saat.</small>`;
+    <div class="row">${btn('help', 'Necə oynanır')}${btn('gd', store.gd === 0 ? 'Bələdçi bağlıdır' : 'Bələdçi açıqdır', '', store.gd === 0 ? '' : 'on')}${btn('calm', S.calm ? 'Digər ölkələr döyüşmür' : 'Digər ölkələr də döyüşür', '', S.calm ? '' : 'on')}${btn('menu', 'Kampaniyalarım və yeni oyun')}</div><small>${cok ? 'Oyun hesabınızda saxlanılır.' : 'Oyun bu brauzerdə saxlanılır.'} Bağlayanda da vaxt gedir: 20 dəqiqə = 1 həftə, ən çoxu 24 saat.</small>`;
   },
   men() {
     const mine = E.provs(S.me); if (F.reg >= 0 && !mine.includes(F.reg)) F.reg = -1; const m = S.m, r = E.recruitInfo(F), max = Math.floor(Math.min(r.pool, Math.max(0, m.cash) / r.cost)); F.n = clamp(F.n || Math.round(max / 4), 0, max);
@@ -508,7 +524,7 @@ const ages = (a, b, v) => Array.from({ length: b - a + 1 }, (_, i) => `<option $
 const plist = (sc, l) => { const q = query.toLocaleLowerCase('az'); return l.map((x, n) => [...x, n]).filter(x => q ? sc.pol[x[0]].name.toLocaleLowerCase('az').includes(q) : !sc.pol[x[0]].tribe).slice(0, q ? 25 : 14).map(x => `<button data-a="pick" data-v="${x[0]}"><span>${x[2] + 1}. ${esc(sc.pol[x[0]].name)}</span><b>${pw(x[1])}</b></button>`).join('') || '<p>Bu ildə belə dövlət yoxdur.</p>'; };
 const TABS = () => S ? [['me', 'Ölkə'], ['men', 'Əsgər'], ['eq', 'Texnika'], ['war', 'Müharibə'], ['world', 'Dünya'], ['fight', 'Döyüş']] : [['new', 'Kampaniya'], ['fight', 'Döyüş və onlayn']];
 function render(force) {
-  if (!ready) return; if (force === 1) setBig(false); head(); guide(); const p = $('panel'), a = document.activeElement; if (!force && (busy || (a && p.contains(a) && /INPUT|SELECT/.test(a.tagName) && a.type !== 'range'))) return;
+  if (!ready) return; if (force === 1) setBig(false); head(); guide(); const p = $('panel'), a = document.activeElement; if (!force && busy) { owed = 1; return; } if (!force && a && p.contains(a) && /INPUT|SELECT/.test(a.tagName) && a.type !== 'range') return; owed = 0;
   if (!S && tab !== 'fight') tab = 'new'; const y = p.scrollTop, id = a?.id, op = [...p.querySelectorAll('details[open]')].map(d => d.id); p.innerHTML = (pk && S ? `<div class="quest"><h3>Qoşun hara getsin?</h3><span>Xəritədə öz vilayətinizə toxunun.</span>${btn('mstop', 'Ləğv et')}</div>` : '') + V[tab](); for (const i of op) if (i && $(i)) $(i).open = true; p.scrollTop = force === 1 ? 0 : y; if (id && p.contains($(id))) $(id).focus({ preventScroll: true });
   if (glow) glowOn(); const T = TABS(); $('tabs').style.gridTemplateColumns = `repeat(${T.length},1fr)`; $('tabs').innerHTML = T.map(([k, l]) => `<button data-a="tabp" data-v="${k}" aria-pressed="${tab === k}">${l}${k === 'war' && S && E.myWars().length ? ' •' : ''}</button>`).join('');
 }
@@ -593,7 +609,8 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const t = e.target; if (t.id === 'rnn') { t.blur(); return render(2); } if (t.id === 'bzi') { bz.n = +t.value; return shopR(); } if (t.id === 'slr') { sel1 = +t.value; t.blur(); return render(2); } if (t.id === 'rgp') { regP = +t.value; t.blur(); dirty = true; return render(2); } if (mvd && (t.id === 'mvf' || t.id === 'mvt')) { mvd[t.id === 'mvf' ? 'f' : 't'] = +t.value; return moveD(); } if (t.dataset.f) { F[t.dataset.f] = +t.value; F.n = 0; t.blur(); render(2); } if (t.id === 'yr' || t.id === 'yera') { const y = Math.abs(+$('yr').value) * +$('yera').value; t.blur(); setYear(y); } if (t.type === 'range' && S) { save(); render(); }
 });
-document.addEventListener('pointerdown', () => busy = true, true); for (const v of ['pointerup', 'pointercancel']) document.addEventListener(v, () => setTimeout(() => { busy = false; if (S) guide(); }, 60), true);
+document.addEventListener('pointerdown', () => busy = true, true); document.addEventListener('click', () => busy = false, true); // basma bitib: əməliyyat ekranı dərhal çəksin
+ for (const v of ['pointerup', 'pointercancel']) document.addEventListener(v, () => setTimeout(() => { busy = false; if (owed) render(); else if (S) guide(); }, 60), true);
 let dmSeen = '';
 function step() {
   const o = S.own.slice(); E.tick(); if (S.own.some((v, i) => v !== o[i])) ownDirty = true; dirty = true; if (S.week % 4 === 0) save(S.week % 12 === 0); if (S.ev && !holdOn()) { Snd.play('horn'); raid(); } else if (S.dm && dmSeen !== S.dm.o + '_' + S.dm.t) act.dmo(); else autoWar(); weakShow(); bombShow(); finish(); if (!$('modal').hidden) autoAt = performance.now(); render();
