@@ -22,7 +22,7 @@ act.gar = () => reD(() => { prep.gar = prep.gar ? 0 : 1; const [a, r] = (prep.pc
 const resF = P => E.myForce(P.rm, Object.fromEntries(Object.entries(P.re).filter(x => x[1] > 0))), hasR = P => P.rm > 0 || Object.values(P.re).some(n => n > 0);
 const defBase = y => y < 1935 ? .3 : .42; // müdafiəçinin üstünlüyü (tools/test-stance.mjs ilə ölçülüb)
 const odds = r => r > 1.2 ? ['Üstünlük sizdədir', 'good'] : r > .85 ? ['Qüvvələr bərabərdir, taktika həll edəcək', ''] : ['Düşmən güclüdür, risk böyükdür', 'bad'];
-const full = P => E.join(E.myForce(P.men, P.eq), P.hp.filter(h => h.on).map(h => h.G)); // siz + müttəfiqlər
+const full = P => { const F = E.join(E.myForce(P.men, P.eq), P.hp.filter(h => h.on).map(h => h.G)); return P.att ? P.land ? F : { ...F, q: F.q * (1 + E.navy()) } : E.P(P.p)[6] ? { ...F, q: F.q * (1 + E.navy()) } : F; }; // siz + müttəfiqlər
 /* düşmən də qoşununun 20%-ni yedəkdə saxlayır */
 const cut = (G, k) => { const eq = {}; for (const t in G.eq) { const r = Math.floor(G.eq[t] * .2), n = k < .5 ? r : G.eq[t] - r; if (n > 0) eq[t] = n; } const r = Math.floor(G.men * .2); return { ...G, men: k < .5 ? r : G.men - r, eq }; };
 const trN = p => 2 + (S.forts[p] || 0) + (E.caps().includes(p) ? 2 : 0); // səngər sayı: istehkam və paytaxt

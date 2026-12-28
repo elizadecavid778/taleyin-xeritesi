@@ -10,6 +10,17 @@ const TYPES = {
   ele: { name: 'Döyüş fili', cat: 'arm', to: 1500, price: 3, weeks: 8, h: 2, ds: 1.1, dh: 1.2, da: 0, r: 28, v: 42, g: 'ele' },
   cat: { name: 'Katapult', cat: 'art', to: 1450, price: 3, weeks: 5, h: .3, ds: 1.1, dh: .8, da: 0, r: 430, v: 28, g: 'cat' },
   can: { name: 'Top', cat: 'art', from: 1400, to: 1890, price: 4, weeks: 6, h: .35, ds: 1.2, dh: 1, da: 0, r: 500, v: 32, g: 'can' },
+  // sp: rəqiblərin standart ordusuna düşmür, zavoddan və ya xaricdən seçib alınır
+  chr: { name: 'Döyüş arabası', cat: 'arm', to: 1, price: 2, weeks: 4, h: 1, ds: 1.5, dh: .6, da: 0, r: 60, v: 78, g: 'chr', sp: 1 },
+  kni: { name: 'Zirehli cəngavər', cat: 'arm', from: 900, to: 1550, price: 4, weeks: 7, h: 1.7, ds: 1.5, dh: 1, da: 0, r: 26, v: 70, g: 'cav', sp: 1 },
+  tre: { name: 'Mancanaq (trebuşet)', cat: 'art', from: 1100, to: 1480, price: 5, weeks: 6, h: .3, ds: 1.3, dh: .9, da: 0, r: 520, v: 24, g: 'cat', sp: 1 },
+  bmb: { name: 'Nəhəng mühasirə topu', cat: 'art', from: 1420, to: 1650, price: 12, weeks: 10, h: .4, ds: 1.4, dh: 1.2, da: 0, r: 580, v: 22, g: 'can', sp: 1 },
+  krk: { name: 'Konqriv raketi', cat: 'art', x: 'rk', from: 1805, to: 1870, price: 3, weeks: 4, h: .3, ds: 1.5, dh: .5, da: 0, r: 640, v: 36, g: 'rkt', sp: 1 },
+  mor: { name: 'Minaatan', cat: 'art', from: 1915, price: 1, weeks: 2, h: .5, ds: 1.4, dh: .4, da: 0, r: 380, v: 34, g: 'mor', sp: 1 },
+  spg: { name: 'Özüyeriyən haubitsa', cat: 'art', from: 1942, price: 9, weeks: 8, h: .8, ds: 1.4, dh: 1, da: 0, r: 640, v: 56, g: 'spg', sp: 1 },
+  bal: { name: 'Ballistik raket', cat: 'art', x: 'rk', from: 1944, price: 20, weeks: 8, h: .3, ds: 1.6, dh: 1.2, da: 0, r: 900, v: 40, g: 'rkt' },
+  crm: { name: 'Qanadlı raket', cat: 'art', x: 'rk', from: 1980, price: 25, weeks: 9, h: .3, ds: 1.3, dh: 1.9, da: 0, r: 860, v: 44, g: 'rkt', sp: 1 },
+  hyp: { name: 'Hipersəs raketi', cat: 'art', x: 'rk', by: 'RUS CHN', from: 2019, price: 60, weeks: 14, h: .4, ds: 1.8, dh: 2.2, da: 0, r: 1000, v: 44, g: 'rkt', sp: 1 },
   mg: { name: 'Pulemyot', cat: 'art', from: 1885, price: 1, weeks: 2, h: .6, ds: 2, dh: .3, da: .5, r: 175, v: 30, g: 'mg' },
   how: { name: 'Haubitsa', cat: 'art', from: 1890, price: 5, weeks: 6, h: .35, ds: 1.25, dh: .8, da: 0, r: 620, v: 38, g: 'can' },
   mlr: { name: 'Reaktiv yaylım sistemi', cat: 'art', from: 1941, price: 6, weeks: 7, h: .3, ds: 1.6, dh: .6, da: 0, r: 680, v: 48, g: 'mlr' },
@@ -21,18 +32,25 @@ const TYPES = {
   ifv: { name: 'Piyadanın döyüş maşını', cat: 'arm', from: 1965, price: 3, weeks: 5, h: 1.1, ds: 1.4, dh: .7, da: .2, r: 150, v: 74, g: 'ifv', hard: 1 },
   aag: { name: 'Zenit topu', cat: 'aa', from: 1915, to: 1970, price: 4, weeks: 5, h: .6, ds: .7, dh: .6, da: 3, r: 260, v: 26, g: 'aag' },
   sam: { name: 'HHM sistemi', cat: 'aa', from: 1965, price: 60, weeks: 10, h: .5, ds: 0, dh: 0, da: 3.5, r: 440, v: 26, g: 'sam' },
+  mpd: { name: 'Portativ zenit raketi', cat: 'aa', from: 1968, price: 2, weeks: 3, h: .5, ds: .1, dh: .1, da: 3, r: 240, v: 34, g: 'mpd', sp: 1 },
   pl1: { name: 'Biplan', cat: 'air', from: 1915, to: 1934, price: 5, weeks: 6, h: .6, ds: 1.4, dh: .8, da: 1.2, r: 90, v: 150, g: 'plane', air: 1 },
   pl2: { name: 'Vintli qırıcı', cat: 'air', from: 1935, to: 1954, price: 12, weeks: 7, h: .6, ds: 1.3, dh: 1.2, da: 1.6, r: 100, v: 190, g: 'plane', air: 1 },
   bom: { name: 'Bombardmançı təyyarə', cat: 'air', from: 1936, price: 60, weeks: 12, h: .8, ds: 2, dh: 1.6, da: .2, r: 70, v: 150, g: 'plane', air: 1 },
   jet: { name: 'Reaktiv qırıcı', cat: 'air', from: 1950, price: 45, weeks: 12, h: .6, ds: 1.3, dh: 1.6, da: 1.8, r: 150, v: 230, g: 'jet', air: 1 },
+  stl: { name: 'Görünməz qırıcı', cat: 'air', by: 'USA CHN RUS', from: 2005, price: 110, weeks: 16, h: .9, ds: 1.4, dh: 1.9, da: 2.4, r: 190, v: 250, g: 'jet', air: 1, sp: 1 },
   hel: { name: 'Döyüş helikopteri', cat: 'air', from: 1965, price: 25, weeks: 9, h: .7, ds: 1.2, dh: 1.9, da: .3, r: 170, v: 120, g: 'hel', air: 1 },
   uav: { name: 'Zərbə PUA', cat: 'uav', from: 2005, price: 5, weeks: 3, h: .4, ds: 1.4, dh: 2, da: 0, r: 200, v: 100, g: 'uav', air: 1 },
+  kam: { name: 'Kamikadze dron', cat: 'uav', by: 'IRN TUR ISR USA CHN POL UKR', from: 2015, price: 1, weeks: 2, h: .3, ds: 1.3, dh: 2.4, da: 0, r: 130, v: 130, g: 'uav', air: 1, sp: 1 },
   gal: { name: 'Qalera', cat: 'sea', to: 1600, price: 15, weeks: 10, lift: 150 }, sai: { name: 'Yelkənli hərbi gəmi', cat: 'sea', from: 1450, to: 1870, price: 30, weeks: 16, lift: 350 },
   iro: { name: 'Zirehli gəmi', cat: 'sea', from: 1865, to: 1920, price: 60, weeks: 24, lift: 600 }, des: { name: 'Esmines', cat: 'sea', from: 1905, price: 300, weeks: 30, lift: 400 },
+  sub: { name: 'Sualtı qayıq', cat: 'sea', from: 1905, price: 250, weeks: 28, sp: 1 }, car: { name: 'Təyyarədaşıyan', cat: 'sea', from: 1922, price: 3000, weeks: 60, lift: 5000, sp: 1 },
   lst: { name: 'Desant gəmisi', cat: 'sea', from: 1938, price: 120, weeks: 20, lift: 1500 }
 };
 const CATS = { inf: 'Piyada', arm: 'Zirehli və süvari', art: 'Artilleriya', aa: 'Hava hücumundan müdafiə', air: 'Aviasiya', uav: 'Dronlar', sea: 'Donanma' };
 const avail = (t, y) => t.price && (t.from ?? -9999) <= y && (t.to ?? 9999) >= y;
+// köhnəlmiş silah: ucuzdur, amma müasir döyüşdə zəifdir
+const age = (k, y) => { const to = TYPES[k].to; return to === undefined || y <= to ? 1 : clamp(.8 - (y - to) / 200, .2, .8); };
+const grpOf = k => TYPES[k].x || TYPES[k].cat;
 const infName = y => y < 1500 ? 'Nizəçilər' : y < 1850 ? 'Muşketyorlar' : 'Piyada';
 const infRange = y => y < 1500 ? 24 : y < 1850 ? 85 : 120;
 
@@ -101,15 +119,15 @@ const Engine = (() => {
   }
   const cityName = p => p.en ?? p[0];
   const types = y => Object.keys(TYPES).filter(k => k !== 'inf' && avail(TYPES[k], y));
-  const SHARE = { arm: .36, art: .26, air: .2, aa: .1, uav: .08 };
+  const SHARE = { arm: .36, art: .26, air: .2, aa: .1, uav: .08, rk: .08 };
   function arsenal(val, q, y, ps) { // pul dəyərindən texnika sayı
-    const by = {}, o = {}; for (const k of types(y)) if (TYPES[k].cat !== 'sea') (by[TYPES[k].cat] ??= []).push(k);
+    const by = {}, o = {}; for (const k of types(y)) if (TYPES[k].cat !== 'sea' && !TYPES[k].sp) (by[grpOf(k)] ??= []).push(k);
     const tot = Object.keys(by).reduce((s, c) => s + SHARE[c], 0) || 1;
     for (const c in by) for (const k of by[c]) { const n = Math.floor(val * SHARE[c] / tot / by[c].length / (TYPES[k].price * ps * q * q)); if (n > 0) o[k] = n; }
     return o;
   }
   const year = () => { const y = S.y + Math.floor(S.week / 52); return y; };
-  const eqOf = inv => { let s = 0; for (const k in inv) if (TYPES[k].cat !== 'sea') s += (inv[k].n ?? inv[k]) * TYPES[k].price * 10; return s; };
+  const eqOf = inv => { let s = 0; for (const k in inv) if (TYPES[k].cat !== 'sea') s += (inv[k].n ?? inv[k]) * TYPES[k].price * 10 * (S ? age(k, year()) : 1); return s; };
 
   const newM = q => ({ cash: q.val * .6, share: clamp(q.val / q.gdp * 100, .5, 30), g: 1, q: q.q, men: Math.round(q.mil), ql: 1, mor: 80, inv: {}, wnd: [], ord: [], auto: {}, bl: { fab: 0, kaz: 0, aka: 0, hos: 0, tur: 0, sen: 0, qal: 0 }, loan: 0, ad: 0, mod: { inf: 0, arm: 0, art: 0, aa: 0, air: 0, uav: 0 }, coh: [], quest: 0, bx: 0 });
   // məğlubiyyətdən sonra eyni dünyada bir rayonla davam etmək
@@ -123,7 +141,7 @@ const Engine = (() => {
     S = { v: 2, y, me, week: 0, seed: 7919 * (me + 1) + Math.abs(y), own: SC.own.slice(), integ: {}, forts: {}, site: {}, sn: {}, st: {}, mv: [], dev: {}, drain: {}, p: SC.pol.map((q, i) => { const k = i === me ? 1 : 1 + .25 * (el - 1); return { men: q.mil * k, val: q.val * k, ai: k, q: q.q, rel: 0, mor: 80, alive: 1 }; }), wars: [], news: [], pacts: [], trade: [], truce: {}, agg: 0, won: 0, ev: null, over: '', at: Date.now(), im: {}, vas: [], env: {}, lord: null, dm: null, of: null, av: {}, ap: [], w0: 0, el, gr: 0, ...(reg ? { reg, tw: reg.t ? { p: reg.p, k: TOWN } : null } : {}),
       m: newM(q) };
     const a = arsenal(q.val, q.q, y, SC.ps); for (const k in a) S.m.inv[k] = { n: a[k], d: 0 };
-    const sea = types(y).filter(k => TYPES[k].cat === 'sea').pop(); if (sea && !reg && q.pr.some(p => WD.prov[p][6])) S.m.inv[sea] = { n: Math.max(1, Math.round(q.val * .06 / (TYPES[sea].price * SC.ps * q.q * q.q))), d: 0 };
+    const sea = seaK(y); if (sea && !reg && q.pr.some(p => WD.prov[p][6])) S.m.inv[sea] = { n: Math.max(1, Math.round(q.val * .06 / (TYPES[sea].price * SC.ps * q.q * q.q))), d: 0 };
     if (SC.mod) { SC.pol.forEach((o, i) => { if (i !== me && treaty(i, me)) T(i).rel = 70; }); for (const [a, b, r] of TENSE) { if (q.iso === a) T(SC.pol.findIndex(x => x.iso === b)).rel = r; if (q.iso === b) T(SC.pol.findIndex(x => x.iso === a)).rel = r; } }
     return S;
   }
@@ -165,12 +183,13 @@ const Engine = (() => {
   const garrison = () => { let s = 0; for (let i = 0; i < S.own.length; i++) if (S.own[i] === S.me && SC.own[i] !== S.me) s += SC.pp[i] * .003 * (1 - (S.integ[i] ?? .3)); s *= 1 - .4 * fdE('yer'); return Math.min(s, S.m.men * .5); };
   const quality = () => S.m.q * (.7 + .3 * S.m.ql) * (1 + .03 * S.m.bl.aka) * (1 + .12 * fdE('ordu')) * (.7 + .35 * S.m.mor / 100);
   function power(o) { // 1000 əsgər ekvivalenti × keyfiyyət
-    if (o === S.me) { let e = 0; for (const k in S.m.inv) { const t = TYPES[k]; if (t.cat !== 'sea') e += S.m.inv[k].n * t.price * 10 * (1 + .08 * S.m.mod[t.cat]); } return (Math.max(0, S.m.men - garrison()) * (1 + .08 * S.m.mod.inf) + e) * quality() / 1e3; }
+    if (o === S.me) { let e = 0; for (const k in S.m.inv) { const t = TYPES[k]; if (t.cat !== 'sea') e += S.m.inv[k].n * t.price * 10 * age(k, year()) * (1 + .08 * S.m.mod[t.cat]); } return (Math.max(0, S.m.men - garrison()) * (1 + .08 * S.m.mod.inf) + e) * quality() / 1e3; }
     const t = T(o); return t.alive ? (t.men + t.val * 10 / (SC.ps * t.q * t.q)) * t.q * (.7 + .35 * t.mor / 100) / 1e3 : 0;
   }
   const scPower = (sc, i) => { const q = sc.pol[i]; return (q.mil + q.val * 10 / (sc.ps * q.q * q.q)) * q.q * .98 / 1e3; };
   // bir ölkənin bütün ordusu: öz ordunuz dəqiq, qalanları əsgər sayı və hərbi xərcdən hesablanır
-  function fleet(o, sc, val, q, y) { const k = types(y).filter(k => TYPES[k].cat === 'sea').pop(); return k && sc.pol[o].pr.some(p => WD.prov[p][6]) ? { [k]: Math.max(1, Math.round(val * .06 / (TYPES[k].price * sc.ps * q * q))) } : {}; }
+  const seaK = y => types(y).filter(k => TYPES[k].cat === 'sea' && !TYPES[k].sp).pop();
+  function fleet(o, sc, val, q, y) { const k = seaK(y); return k && sc.pol[o].pr.some(p => WD.prov[p][6]) ? { [k]: Math.max(1, Math.round(val * .06 / (TYPES[k].price * sc.ps * q * q))) } : {}; }
   function army(o, sc) {
     if (sc) { const q = sc.pol[o]; return { men: q.mil, eq: { ...arsenal(q.val, q.q, sc.y, sc.ps), ...fleet(o, sc, q.val, q.q, sc.y) }, y: sc.y }; }
     if (o === S.me) { const eq = {}; for (const k in S.m.inv) if (S.m.inv[k].n > 0) eq[k] = S.m.inv[k].n; return { men: S.m.men, eq, y: year(), q: quality(), mor: S.m.mor, gdp: gdp(), pop: popOf(o) }; }
@@ -185,7 +204,7 @@ const Engine = (() => {
   function hurt(o, l, rel) { const t = T(o); t.men = Math.max(50, t.men - l.men); let v = 0; for (const k in l.eq) v += l.eq[k] * TYPES[k].price * SC.ps * t.q * t.q; t.val = Math.max(t.val * .05, t.val - v); t.rel = clamp(t.rel - rel, -100, 100); }
   // düşmənlə sərhəddə olan ittifaqçılar onun qüvvəsinin bir hissəsini özünə çəkir
   const diverters = e => neighbors(e).filter(j => j !== S.me && T(j).alive && allied(j, S.me) && !allied(j, e));
-  const price = k => TYPES[k].price * SC.ps * S.m.q * S.m.q;
+  const price = k => TYPES[k].price * age(k, year()) * SC.ps * S.m.q * S.m.q;
   const warWith = (a, b) => S.wars.find(w => (w.a === a && w.d === b) || (w.a === b && w.d === a));
   const myWars = () => S.wars.filter(w => w.a === S.me || w.d === S.me);
   function news(t, big) { S.news.unshift([S.week, t]); S.news.length = Math.min(S.news.length, 60); log(t, big); }
@@ -261,15 +280,16 @@ const Engine = (() => {
   /* ---- texnika ---- */
   const slot = k => S.m.inv[k] ??= { n: 0, d: 0 };
   /* xaricdən alış: real satıcı ölkə, onun ehtiyatı, münasibətə görə qiymət, məsafəyə görə müddət */
-  const EXP = { USA: 'arm art air aa uav sea', RUS: 'arm art air aa sea', CHN: 'arm art air aa uav sea', FRA: 'arm art air aa sea', DEU: 'arm art aa sea', ITA: 'arm art air aa sea', GBR: 'art air aa sea', KOR: 'arm art air aa sea', ISR: 'arm art aa uav', TUR: 'arm art uav sea', IRN: 'art aa uav', ESP: 'arm air sea', SWE: 'arm art air aa sea', UKR: 'arm art uav', POL: 'arm art aa', CZE: 'arm art', SRB: 'art arm', IND: 'art air aa', PAK: 'arm air', BRA: 'arm air art', NLD: 'sea', NOR: 'aa', ZAF: 'arm art uav' };
-  const stockOf = (o, k) => { const t = T(o), a = TYPES[k].cat === 'sea' ? fleet(o, SC, t.val, t.q, year()) : arsenal(t.val, t.q, year(), SC.ps); return Math.max(0, Math.floor(Math.max(a[k] ? 1 : 0, (a[k] || 0) * .12) - (S.im[o + ' ' + k] || 0))); };
+  const EXP = { USA: 'arm art air aa uav sea rk', RUS: 'arm art air aa sea rk', CHN: 'arm art air aa uav sea rk', FRA: 'arm art air aa sea rk', DEU: 'arm art aa sea', ITA: 'arm art air aa sea', GBR: 'art air aa sea', KOR: 'arm art air aa sea rk', ISR: 'arm art aa uav rk', TUR: 'arm art uav sea rk', IRN: 'art aa uav rk', PRK: 'art rk', ESP: 'arm air sea', SWE: 'arm art air aa sea', UKR: 'arm art uav rk', POL: 'arm art aa', CZE: 'arm art', SRB: 'art arm', IND: 'art air aa rk', PAK: 'arm air', BRA: 'arm air art', NLD: 'sea', NOR: 'aa', ZAF: 'arm art uav' };
+  const sells = (o, k) => { const t = TYPES[k], i = SC.pol[o].iso; return !SC.mod || (EXP[i].split(' ').includes(grpOf(k)) || !!t.by) && (!t.by || t.by.includes(i)); };
+  const stockOf = (o, k) => { const t = T(o); if (TYPES[k].sp) return TYPES[k].cat === 'sea' && !SC.pol[o].pr.some(p => WD.prov[p][6]) ? 0 : Math.max(0, Math.max(1, Math.floor(t.val * .008 / (TYPES[k].price * SC.ps * t.q * t.q))) - (S.im[o + ' ' + k] || 0)); const a = TYPES[k].cat === 'sea' ? fleet(o, SC, t.val, t.q, year()) : arsenal(t.val, t.q, year(), SC.ps); return Math.max(0, Math.floor(Math.max(a[k] ? 1 : 0, (a[k] || 0) * .12) - (S.im[o + ' ' + k] || 0))); };
   const canSell = o => o !== S.me && T(o).alive && !SC.pol[o].tribe && !warWith(o, S.me) && T(o).rel >= -20;
   function offer(o, k) { const t = T(o); return { o, k, n: stockOf(o, k), c: price(k) * (clamp(1.4 - t.rel * .004, 1.1, 1.5) - (allied(o, S.me) ? .08 : 0) + S.agg * .002), w: clamp(Math.ceil(moveTime(capOf(o), -1).km / (year() < 1850 ? 400 : year() < 1945 ? 1200 : 2500)), 1, 8) }; }
   let mk = '', mc = null;
   function market() { // hər silah üçün satıcılar, ucuzdan bahaya
     const key = [S.me, S.y, S.week, S.wars.length, Math.round(S.agg), Object.values(S.im).join(), S.p.reduce((s, t) => s + Math.round(t.rel), 0), S.at].join('|'); if (key === mk) return mc; const r = {}, ks = types(year()); let L = SC.pol.map((q, i) => i).filter(canSell);
     if (SC.mod) L = L.filter(o => EXP[SC.pol[o].iso]); else L = L.sort((a, b) => T(b).val - T(a).val).slice(0, 25);
-    for (const k of ks) r[k] = L.filter(o => !SC.mod || EXP[SC.pol[o].iso].includes(TYPES[k].cat)).map(o => offer(o, k)).filter(x => x.n > 0).sort((a, b) => a.c - b.c || a.w - b.w); mk = key; return mc = r;
+    for (const k of ks) r[k] = L.filter(o => sells(o, k)).map(o => offer(o, k)).filter(x => x.n > 0).sort((a, b) => a.c - b.c || a.w - b.w); mk = key; return mc = r;
   }
   const seller = (k, o) => { const L = market()[k] || []; return o >= 0 ? L.find(x => x.o === o) : L[0]; };
   function importEq(k, n, o) {
@@ -277,7 +297,11 @@ const Engine = (() => {
     S.im[id] = (S.im[id] || 0) + n; t.rel = clamp(t.rel + Math.min(5, 60 * c / SC.pol[x.o].val), -100, 100); S.m.ord.push({ k, n, w: x.w, t: x.w, o: x.o }); return '';
   }
   const cost = (k, how) => how === 'buy' ? seller(k)?.c ?? price(k) * 1.4 : price(k) * (1 - .03 * S.m.bl.fab);
-  function order(k, n, how) { if (how === 'buy') return importEq(k, n); if (!pay(n * cost(k, how))) return NO; const w = Math.max(1, Math.round(TYPES[k].weeks / (1 + .15 * S.m.bl.fab))); S.m.ord.push({ k, n, w, t: w }); return ''; }
+  const known = y => Object.keys(TYPES).filter(k => TYPES[k].price && (TYPES[k].from ?? -9999) <= y); // zavod köhnə silahları da düzəldə bilir
+  const makeW = k => Math.max(1, Math.round(TYPES[k].weeks / (1 + .15 * S.m.bl.fab)));
+  // hərbi gəmilər sahildəki döyüşdə qoşunu gücləndirir (desant gəmisi yalnız daşıyır)
+  const navy = () => { let v = 0; for (const k in S.m.inv) if (TYPES[k].cat === 'sea' && k !== 'lst') v += S.m.inv[k].n * TYPES[k].price * 10 * age(k, year()); return Math.min(.3, .5 * v / Math.max(1, S.m.men + eqOf(S.m.inv))); };
+  function order(k, n, how) { if (how === 'buy') return importEq(k, n); if ((TYPES[k].from ?? -9999) > year()) return 'Bu silah hələ icad olunmayıb'; if (!pay(n * cost(k, how))) return NO; const w = makeW(k); S.m.ord.push({ k, n, w, t: w }); return ''; }
   const repairCost = k => price(k) * .25;
   function repair(k) { const s = slot(k); let n = Math.min(s.d, Math.floor(S.m.cash / repairCost(k))); if (n < 1) return s.d ? NO : 'Zədəli texnika yoxdur'; pay(n * repairCost(k)); s.d -= n; S.m.ord.push({ k, n, w: 2, t: 2, fix: 1 }); return ''; }
   function sell(k, n) { const s = slot(k); n = Math.min(n, s.n); s.n -= n; S.m.cash += n * price(k) * .55; trim(); }
@@ -358,14 +382,14 @@ const Engine = (() => {
     for (const w of myWars()) { const e = w.a === me ? w.d : w.a; if (T(e).men < SC.pol[e].mil * .6 && rnd() < .05) { T(e).men += SC.pol[e].mil * .04; T(e).val *= .985; news(`${nm(e)} muzdlu əsgər aldı`); } }
   }
   /* rəqiblərin inkişafı. S.gr: sizin həftəlik artımınızın (döyüşsüz) hamar ortası.
-     Güclü rəqib (indi və ya başlanğıcda gücü sizinkinin yarısından çox) sizdən 1,5 dəfə sürətlə pul və əsgər yığır, zəif olan 0,6 dəfə.
+     Güclü rəqib (indi və ya başlanğıcda gücü sizinkinin yarısından çox) sizdən 2,2 dəfə sürətlə pul və əsgər yığır, zəif olan 0,8 dəfə.
      Sizdən 3 dəfə güclü olan yalnız əsas templə böyüyür. Əyalət nömrəsi artdıqca əsas temp də artır. */
-  const EL = () => S.el || 1, baseUp = () => .0008 + .0004 * Math.min(10, EL());
+  const EL = () => S.el || 1, baseUp = () => .0016 + .0006 * Math.min(10, EL());
   function rise(busy) {
-    const me = power(S.me), sc0 = scPower(SC, S.me), gr = Math.max(0, S.gr || 0), pw = S.p.map((_, i) => power(i)), top = Math.max(...pw.filter((_, i) => i !== S.me && T(i).alive)), chase = me > top * 1.2 ? .004 * Math.log(me / top) : 0, pc = S.p.map(() => 0), pp = S.p.map(() => 0); for (let i = 0; i < S.own.length; i++) { pc[S.own[i]]++; pp[S.own[i]] += popP(i); }
+    const me = power(S.me), sc0 = scPower(SC, S.me), gr = Math.max(0, S.gr || 0), pw = S.p.map((_, i) => power(i)), top = Math.max(...pw.filter((_, i) => i !== S.me && T(i).alive)), chase = me > top * 1.2 ? .007 * Math.log(me / top) : 0, pc = S.p.map(() => 0), pp = S.p.map(() => 0); for (let i = 0; i < S.own.length; i++) { pc[S.own[i]]++; pp[S.own[i]] += popP(i); }
     S.p.forEach((t, i) => {
-      if (!t.alive || i === S.me) return; const q = SC.pol[i], b = busy[i] ? 1.25 : 1, r = pw[i] / Math.max(.01, me), str = r > .5 || scPower(SC, i) > .5 * sc0, k = r > 3 ? 0 : str ? 1.5 : .6, big = str || (pw[i] > top * .4 && !q.tribe);
-      const g = clamp(Math.max(baseUp(), gr * k) + (big ? chase : 0), 0, .016), men0 = t.men, val0 = t.val; t.ai = Math.min(60, (t.ai || 1) * Math.exp(g));
+      if (!t.alive || i === S.me) return; const q = SC.pol[i], b = busy[i] ? 1.25 : 1, r = pw[i] / Math.max(.01, me), str = r > .5 || scPower(SC, i) > .5 * sc0, k = r > 3 ? 0 : str ? 2.2 : .8, big = str || (pw[i] > top * .4 && !q.tribe);
+      const g = clamp(Math.max(baseUp(), gr * k) + (big ? chase : 0), 0, .024), men0 = t.men, val0 = t.val; t.ai = Math.min(120, (t.ai || 1) * Math.exp(g));
       const f = b * (1 - (vas(i)?.r || 0) * .3) * (.35 + .65 * Math.min(1, pc[i] / Math.max(1, q.pr.length))), lim = Math.max(q.mil * f, pp[i] * .08), tm = Math.min(q.mil * t.ai * f, lim), tv = q.val * t.ai * f, s = busy[i] ? .009 : .006; // əsgər əhalinin 8%-ni keçmir
       if (t.men < tm) t.men = Math.min(tm, t.men * Math.exp(g)); if (t.val < tv) t.val = Math.min(tv, t.val * Math.exp(g)); t.men += (tm - t.men) * s; t.val += (tv - t.val) * s;
       t.up = [t.men - men0, t.val - val0]; t.mor += (80 - t.mor) * .02; const base = treaty(i, S.me) ? 70 : 0; if (t.rel < base && t.rel > -40) t.rel += .1;
@@ -384,7 +408,7 @@ const Engine = (() => {
         const al = diverters(e); if (al.length && rnd() < .07) { const j = al[Math.floor(rnd() * al.length)], L = border(j, e).filter(p => p !== capOf(e)); if (L.length && pcount(e) > SC.pol[e].pr.length * .6) { const p = L[Math.floor(rnd() * L.length)]; capture(j, p); news(`Müttəfiqiniz ${nm(j)} sizinlə birgə hücum edib ${P(p)[0]} vilayətini tutdu`, 1); } }
         if (S.ev || w.w < w.nx) continue; w.nx = w.w + (w.cq ? 2 : 3) + Math.floor(rnd() * (w.cq ? 3 : 4));
         const b = border(e, S.me); if (!b.length) continue; if (power(e) < power(S.me) * .2) continue;
-        const f = clamp(Math.min(1.1, .87 + .03 * EL()) * power(S.me) * (.65 + rnd() * .45) / power(e), S.reg ? .001 : .1, .7) * Math.max(.6, 1 - .12 * diverters(e).length); { const g = x => (S.forts[x] || 0) + 4 * (S.st[x]?.men || 0) / Math.max(1, free()); b.sort((x, y) => g(x) - g(y)); } S.ev = { p: b[Math.floor(rnd() * rnd() * b.length)], e, f }; news(`${nm(e)} ${P(S.ev.p)[0]} vilayətinə hücum edir`, 1); continue;
+        const f = clamp(Math.min(1.2, .95 + .04 * EL()) * power(S.me) * (.65 + rnd() * .45) / power(e), S.reg ? .001 : .1, .7) * Math.max(.6, 1 - .12 * diverters(e).length); { const g = x => (S.forts[x] || 0) + 4 * (S.st[x]?.men || 0) / Math.max(1, free()); b.sort((x, y) => g(x) - g(y)); } S.ev = { p: b[Math.floor(rnd() * rnd() * b.length)], e, f }; news(`${nm(e)} ${P(S.ev.p)[0]} vilayətinə hücum edir`, 1); continue;
       }
       const r = power(w.a) / Math.max(.01, power(w.d) * 1.15); w.pr += clamp(9 * Math.log(r), -12, 12);
       for (const x of [w.a, w.d]) { T(x).men *= .994; T(x).val *= .995; }
@@ -545,7 +569,7 @@ const Engine = (() => {
     ['sta', 1942, 'Stalinqrad, «Uran»', 'SSRİ', 'Almaniya və müttəfiqləri', 1143000, 1040000, 'snow', 'Sovet qoşunları iki tərəfdən zərbə endirib 6-cı ordunu mühasirəyə aldı.']
   ].map(a => ({ id: a[0], y: a[1], name: a[2], a: a[3], b: a[4], na: a[5], nb: a[6], bi: a[7], txt: a[8] }));
   const MIX = { cal: [{ can: 1.5, cav: .6 }, { cav: 1.8 }] };
-  function histForce(h, s) { const n = s === 'a' ? h.na : h.nb, o = s === 'a' ? h.nb : h.na, by = {}, eq = {}; for (const k of types(h.y)) if (TYPES[k].cat !== 'sea') by[k] = .5 / types(h.y).length; const mx = MIX[h.id]?.[s === 'a' ? 0 : 1] || by; for (const k in mx) eq[k] = Math.round(n * mx[k] * .4 / (TYPES[k].price * 10)) || 1; const base = h.na / h.nb < 1.08 ? 1.35 * h.nb / h.na : 1; return { name: h[s], men: n, eq, q: s === 'a' ? +Math.min(2, base).toFixed(2) : 1, y: h.y, mod: {} }; }
+  function histForce(h, s) { const n = s === 'a' ? h.na : h.nb, o = s === 'a' ? h.nb : h.na, by = {}, eq = {}, ks = types(h.y).filter(k => !TYPES[k].sp); for (const k of ks) if (TYPES[k].cat !== 'sea') by[k] = .5 / ks.length; const mx = MIX[h.id]?.[s === 'a' ? 0 : 1] || by; for (const k in mx) eq[k] = Math.round(n * mx[k] * .4 / (TYPES[k].price * 10)) || 1; const base = h.na / h.nb < 1.08 ? 1.35 * h.nb / h.na : 1; return { name: h[s], men: n, eq, q: s === 'a' ? +Math.min(2, base).toFixed(2) : 1, y: h.y, mod: {} }; }
 
-  return { init, scenario, era, types, arsenal, start, pack, load, get S() { return S; }, get SC() { return SC; }, set log(f) { log = f; }, close() { S = null; }, year, nm, P, provs, treaty, allied, gdp, pgdp, popOf, popP, FD, fdE, fdK, invest, investAuto, grow: () => baseGrow() + myGrow(), garrison, quality, power, army, aides, join, hurt, diverters, pool, attPool, defPool, joinP, moveTime, move, trim, scPower, price, warWith, myWars, B, buildCost, budget, build, advert, adCost, trade, loan, loanMax, devCost, develop, fortCost, fortify, frontier, SITE, SITEQ, siteName, siteLv, sitesFor, siteInc, siteCost, siteAll, siteOrd, siteNo, site, siteBest, siteBulk, box, boxTake, levy, levyGain, levyWait, recruitInfo, recruit, mercInfo, merc, capOf, capCost, capOrd, moveCap, CAPN, caps, capAdds, capAddCost, addCap, mainCap, dropCap, market, seller, importEq, reborn, dismiss, cost, order, repairCost, repair, sell, modCost, modern, tick, share, goal, EL, offline, declare, reach, canAttack, nukeBlock, nukes, garrisonOf, force, myForce, free, biome, settle, peaceInfo, peace, cede, demand, terms, aidCost, aid, pact, pactInfo, envoy, isLord, dmPay, dmYes, dmNo, lordFree, lordStop, ofYes, ofNo, vas, vasPay, vasInfo, vassal, vasRate, vasFree, vasDrift, RATE, foesOf, neighbors, eqOf, capture, H, histForce, news };
+  return { init, scenario, era, types, arsenal, start, pack, load, get S() { return S; }, get SC() { return SC; }, set log(f) { log = f; }, close() { S = null; }, year, nm, P, provs, treaty, allied, gdp, pgdp, popOf, popP, FD, fdE, fdK, invest, investAuto, grow: () => baseGrow() + myGrow(), garrison, quality, power, army, aides, join, hurt, diverters, pool, attPool, defPool, joinP, moveTime, move, trim, scPower, price, warWith, myWars, B, buildCost, budget, build, advert, adCost, trade, loan, loanMax, devCost, develop, fortCost, fortify, frontier, SITE, SITEQ, siteName, siteLv, sitesFor, siteInc, siteCost, siteAll, siteOrd, siteNo, site, siteBest, siteBulk, box, boxTake, levy, levyGain, levyWait, recruitInfo, recruit, mercInfo, merc, capOf, capCost, capOrd, moveCap, CAPN, caps, capAdds, capAddCost, addCap, mainCap, dropCap, market, known, makeW, navy, seller, importEq, reborn, dismiss, cost, order, repairCost, repair, sell, modCost, modern, tick, share, goal, EL, offline, declare, reach, canAttack, nukeBlock, nukes, garrisonOf, force, myForce, free, biome, settle, peaceInfo, peace, cede, demand, terms, aidCost, aid, pact, pactInfo, envoy, isLord, dmPay, dmYes, dmNo, lordFree, lordStop, ofYes, ofNo, vas, vasPay, vasInfo, vassal, vasRate, vasFree, vasDrift, RATE, foesOf, neighbors, eqOf, capture, H, histForce, news };
 })();
