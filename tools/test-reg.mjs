@@ -1,8 +1,9 @@
 // rayon və qəsəbə ilə başlanğıc, məğlubiyyətdən sonra davam, satıcılar, muzdlu
 import {readFileSync as r} from 'node:fs';
 const E=new Function(r('data.js','utf8')+r('engine.js','utf8')+';return Engine')();E.init(JSON.parse(r('world.json')),JSON.parse(r('eras.json')));let bad=0;const ok=(c,t)=>{if(!c){bad++;console.log('SƏHV',t)}};
+const AR=process.argv[2]; // 0–5: bir ölkə, son: qalan yoxlamalar, boş: hamısı
 const pwr=G=>(G.men+Object.entries(G.eq).reduce((s,[k,n])=>s+n*E.price(k)/E.S.m.q**2/E.SC.ps*10,0))*G.q;
-for(const [y,n] of [[-323,'İskəndər imperiyası'],[1530,'Səfəvilər'],[1914,'Osmanlı imperiyası'],[2026,'Azərbaycan'],[2026,'Türkiyə'],[2026,'Rusiya']])for(const t of [0,1]){
+for(const [y,n] of [[-323,'İskəndər imperiyası'],[1530,'Səfəvilər'],[1914,'Osmanlı imperiyası'],[2026,'Azərbaycan'],[2026,'Türkiyə'],[2026,'Rusiya']].filter((_,i)=>AR===undefined||AR===String(i)))for(const t of [0,1]){
  const sc=E.scenario(y),o=sc.pol.findIndex(q=>q.name===n);if(o<0){console.log('yoxdur',n);continue}const L=sc.pol[o].pr;let easy=0,N=0,rs=[],W=0,own=0,lost=0,A=[];
  for(const p of L.filter((_,i)=>i%Math.ceil(L.length/8)===0)){const tot=sc.pol.reduce((s,q)=>s+q.mil,0);const S=E.start(y,0,{p,t});N++;ok(S.me===sc.pol.length&&E.provs(S.me).length===1&&S.own[p]===S.me,'sahib');ok(sc.pol[o].pr.length===L.length,'əsas ssenari dəyişib');ok(E.budget().net>-S.m.cash/20,'pul '+n+p+' '+E.budget().net+' '+S.m.cash);A.push(S.m.men);
   const c=()=>S.p.map((_,i)=>i).flatMap(i=>i!==S.me&&E.neighbors(S.me).includes(i)?E.provs(i):[]).filter(q=>!E.canAttack(q)).map(q=>[pwr(E.garrisonOf(q)),q]).sort((a,b)=>a[0]-b[0])[0];const x=c();if(x){const a=E.attPool(x[1]),R=pwr(E.myForce(a.men,a.eq))/x[0];rs.push(R);if(R>1.1)easy++}
@@ -14,6 +15,7 @@ for(const [y,n] of [[-323,'İskəndər imperiyası'],[1530,'Səfəvilər'],[1914
   own+=E.S.over==='lost'?0:E.provs(E.S.me).length;
  }
  console.log(y,n,t?'qəsəbə':'rayon','əsgər',Math.min(...A)+'–'+Math.max(...A),'asan hədəf',easy+'/'+N,'nisbət',rs.map(x=>x.toFixed(1)).join(' '),'| 120 həftə: hücum',W,'uduzma',lost,'orta vilayət',(own/N).toFixed(1))}
+if(AR!==undefined&&AR!=='son'){console.log(bad?'UĞURSUZ '+bad:'KEÇDİ');process.exit(bad?1:0)}
 // məğlubiyyət → rayon
 for(const y of [1530,2026]){const sc=E.scenario(y),me=sc.pol.findIndex(q=>q.name===(y===1530?'Səfəvilər':'Azərbaycan'));let S=E.start(y,me);const e=E.neighbors(me)[0];for(let k=0;k<3;k++){for(const p of E.provs(S.me))E.capture(e,p);ok(S.over==='lost','məğlub');const p=sc.pol[me].pr[k];ok(E.reborn(p,k%2)==='', 'reborn');S=E.S;ok(!S.over&&E.provs(S.me).join()===String(p)&&S.m.men>0&&S.p.length===sc.pol.length+1,'davam '+k);const d=JSON.parse(JSON.stringify(E.pack())),o=S.own.join();S=E.load(d);ok(S.own.join()===o,'yükləmə 2');for(let i=0;i<30;i++)E.tick();ok(!isNaN(E.power(S.me)),'NaN2')}}
 // alış

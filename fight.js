@@ -8,7 +8,7 @@ let prep = null;
 function prepare(p) { // hücum
   const no = E.canAttack(p); if (no) return toast(no, 1); if (spd) spd0 = spd; spd = 0; E.look(p); const r = E.reach(p), A = E.attPool(p); prep = { pool: A.eq, p, foe: S.own[p], att: 1, G: E.garrisonOf(p), home: A.men, lift: r.land ? 1e12 : r.lift, land: r.land, hp: E.aides(S.own[p]) }; setup();
 }
-const raidP = v => { const D = E.defPool(v.p); return { pool: D.eq, p: v.p, foe: v.e, att: 0, G: E.force(v.e, v.f), home: D.men, lift: 1e12, land: 1, hp: E.aides(v.e) }; };
+const raidP = v => { const D = E.defPool(v.p); return { pool: D.eq, p: v.p, foe: v.e, att: 0, G: E.evForce(v), home: D.men, lift: 1e12, land: 1, hp: E.aides(v.e) }; };
 function raid() { // müdafiə: oyunçu özü qoşulur
   const v = S.ev; if (!v) return; if (spd) spd0 = spd; spd = 0; prep = raidP(v); setup();
 }
@@ -21,12 +21,18 @@ function autoHold() {
   E.settle({ p: P.p, foe: P.foe, att: 0, win, lossMe: me, lossFoe: fo }); S.ev = null; ownDirty = dirty = true; const n = E.P(P.p)[0], t = `${n} ${win ? 'qorundu' : 'itirildi'}: ${E.nm(P.foe)} ${num(fo.men)}, siz ${num(me.men)} əsgər itirdiniz${H.length ? `. ${H.map(h => E.nm(h.o)).join(', ')} kömək etdi` : ''}`;
   (S.dl ??= []).unshift([S.week, t, win ? 1 : 0]); S.dl.length = Math.min(6, S.dl.length); Snd.play(win ? 'win' : 'lose'); toast(t, !win); save(); finish(); render();
 }
+/* zəifləmə xəbəri: eyni yerdə, 10 saniyə */
+let wkN = null, wkT = 0; const WKT = { pw: x => [`Zəiflədiniz: gücünüz ${nf(x.d * 100)}% düşdü`, `${x.men >= 100 ? `Son ${x.w} həftədə ${num(x.men)} əsgər azalıb. ` : ''}Yeni əsgər yığın və zədəli texnikanı təmir edin`, 'men'], cash: x => [x.w ? 'Pulunuz bitir' : 'Xəzinəniz boşdur', `${x.w ? `Təxminən ${x.w} həftəyə xəzinə boşalacaq. ` : ''}${x.net < 0 ? `Büdcə həftədə ${usd(-x.net)} azalır: xərci azaldın və ya gəliri artırın` : 'Gəliri artırın'}`, 'me'], mor: x => [`Xalqın ruhu düşüb: ${nf(x.v)}%`, 'Ordu pis vuruşur, üsyan ola bilər. Hərbi vergini azaldın', 'me'] };
+function weakShow() { const g = S.gn; if (g && S.week - g.w <= 1) { S.gn = null; wkN = { s: S, t: g.h.length ? 'Düşmənlər birləşir!' : 'Böyük hücum hazırlanır!', d: `${[g.e, ...g.h].map(o => esc(E.nm(o))).join(', ')} 3 həftəyə ${g.h.length ? 'birgə' : 'bütün qüvvəsi ilə'} hücum edəcək. Əsgər yığın, istehkam qurun`, b: 'war' }; wkT = 10000; return Snd.play('horn'); }
+  const x = S && !S.over && E.weaken(); if (!x) return; const [t, d, b] = WKT[x.k](x); wkN = { s: S, t, d, b }; wkT = 10000; Snd.play('horn'); }
+Object.assign(act, { wkg() { const b = wkN?.b || 'me'; wkN = null; if (CT) act.ctx(); act.tab(b); }, wkx() { wkN = null; } });
 document.body.insertAdjacentHTML('beforeend', '<div id="evb" hidden role="status"></div>');
+const evWho = v => esc(E.nm(v.e)) + (v.h?.length ? ` + ${v.h.map(j => esc(E.nm(j))).join(' + ')}` : '');
 const evLeft = () => Math.max(1, Math.ceil((EVW - evT) / 1000)), evTx = () => `${spd ? `${evLeft()} saniyəyə ölkə özü qoruyacaq` : 'Vaxtı işə salanda ölkə özü qoruyacaq'}. İstəsəniz, qoşulun`;
 function evFrame(dt) { // hər kadrda çağırılır
-  const v = S?.ev, on = !!v && holdOn() && !S.over, free = $('modal').hidden && $('fight').hidden; if (!on) { evK = null; if (!$('evb').hidden) $('evb').hidden = true; return; }
+  const v = S?.ev, on = !!v && holdOn() && !S.over, free = $('modal').hidden && $('fight').hidden; if (!on) { evK = null; const w = wkN && S && wkN.s === S && !S.over && wkT > 0 && free; if (!w) { if (wkN && (wkN.s !== S || wkT <= 0)) wkN = null; if (!$('evb').hidden) $('evb').hidden = true; return; } wkT -= Math.min(dt, 250); if (evS !== wkN && !busy) { evS = wkN; $('evb').classList.add('wk'); $('evb').innerHTML = `<div><b>${wkN.t}</b><small>${wkN.d}</small></div>${btn('wkg', 'Göstər', '', 'go')}${btn('wkx', '✕', '', '').replace('<button', '<button aria-label="Bağla"')}`; } if (evS === wkN) $('evb').hidden = false; return; }
   if (evK !== v) { evK = v; evT = 0; evS = ''; } if (spd && free) evT += Math.min(dt, 250); if (evT >= EVW && !busy) { evK = null; $('evb').hidden = true; return autoHold(); }
-  const b = free; if ($('evb').hidden === b) $('evb').hidden = !b; const k = evLeft() + '_' + !!spd + '_' + b; if (k !== evS && !busy) { evS = k; guide(); if (b) $('evb').innerHTML = `<div><b>${esc(E.nm(v.e))} ${esc(E.P(v.p)[0])} vilayətinə hücum edir!</b><small>${evTx()}</small></div>${btn('raid', 'Qoşul', '', 'go')}`; }
+  const b = free; if ($('evb').hidden === b) $('evb').hidden = !b; const k = evLeft() + '_' + !!spd + '_' + b; if (k !== evS && !busy) { evS = k; guide(); $('evb').classList.remove('wk'); if (b) $('evb').innerHTML = `<div><b>${evWho(v)}: ${esc(E.P(v.p)[0])} vilayətinə ${v.h?.length ? 'birgə ' : ''}hücum!</b><small>${evTx()}</small></div>${btn('raid', 'Qoşul', '', 'go')}`; }
 }
 /* prep: men/eq döyüşə başlayanlar, rm/re yedək, gar qarnizon da çağırılıb */
 const maxM = () => Math.max(100, Math.floor(prep.home + (prep.gar ? Math.floor(E.garrison()) : 0)));

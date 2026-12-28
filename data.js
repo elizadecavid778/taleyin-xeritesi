@@ -1,3 +1,5 @@
+// fayllardan biri yüklənməyibsə (zəif internet), səhifə özü yenidən açılır, ən çoxu 3 dəfə
+if (typeof window !== 'undefined') addEventListener('load', () => { let ok = 0; try { ok = !!(Engine && act && act.ct && act.raid); } catch { } try { const n = +sessionStorage.rl || 0; if (ok) sessionStorage.removeItem('rl'); else if (n < 3) { sessionStorage.rl = n + 1; setTimeout(() => location.reload(), 600); } } catch { } });
 // [iso2, iso3, xəritə id, ad, əhali, ÜDM mln$, hərbçi, hərbi xərc mln$, paytaxt uz., en, ərazi km², təxmini sahələr, il(hərbçi), il(xərc), quru qonşuları]
 const DATA=[
 ["AF","AFG",4,"Əfqanıstan",43844111,17779,165000,278,69.1761,34.5228,652230,"",2020,2021,["UZB","TKM","TJK","PAK","IRN","CHN"]],
