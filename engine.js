@@ -141,11 +141,23 @@ const Engine = (() => {
   const allied = (a, b) => { if (a === b) return true; const o = a === S.me ? b : b === S.me ? a : -1; return o >= 0 ? S.pacts.includes(o) || !!vas(o) || (!!treaty(a, b) && T(o).rel >= 20) : !!treaty(a, b) || S.av[a] === b || S.av[b] === a || S.ap.some(([x, y]) => (x === a && y === b) || (x === b && y === a)); };
   const isLord = o => S.lord?.o === o;
   const twn = i => S.tw?.p === i && S.own[i] === S.me ? S.tw.k : 1;
-  const pgdp = i => SC.pg[i] * twn(i) * (1 + .06 * (S.dev[i] || 0) + .1 * (S.site[i]?.seh || 0)) * (SC.own[i] === S.own[i] ? 1 : S.integ[i] ?? .3);
+  const pgdp = i => SC.pg[i] * twn(i) * (1 + .06 * (S.dev[i] || 0) + .1 * (S.site[i]?.seh || 0)) * (SC.own[i] === S.own[i] ? 1 : S.integ[i] ?? .3) * Math.pow(S.hp?.[i] || 1, .7);
   const gdp = () => { let s = 0; for (let i = 0; i < S.own.length; i++) if (S.own[i] === S.me) s += pgdp(i); { const c = capOf(S.me); if (S.own[c] === S.me) s += pgdp(c) * .1; } return s * S.m.g * (1 + .03 * S.m.bl.sen); };
-  const popOf = o => { let s = 0; for (let i = 0; i < S.own.length; i++) if (S.own[i] === o) s += SC.pp[i]; return s; };
-  const garrison = () => { let s = 0; for (let i = 0; i < S.own.length; i++) if (S.own[i] === S.me && SC.own[i] !== S.me) s += SC.pp[i] * .003 * (1 - (S.integ[i] ?? .3)); return Math.min(s, S.m.men * .5); };
-  const quality = () => S.m.q * (.7 + .3 * S.m.ql) * (1 + .03 * S.m.bl.aka) * (.7 + .35 * S.m.mor / 100);
+  /* əhali: S.wp dünya üzrə artım əmsalı, S.hp vilayətə görə sizin təsiriniz. Həftədə illik artımın 1/52-i */
+  const popP = i => SC.pp[i] * twn(i) * (S.wp || 1) * (S.hp?.[i] || 1);
+  const popOf = o => { let s = 0; for (let i = 0; i < S.own.length; i++) if (S.own[i] === o) s += popP(i); return s; };
+  const baseGrow = () => { const y = year(); return y < 1700 ? .003 : y < 1850 ? .005 : .009; }; // tarixi orta illik artım
+  const myGrow = () => .013 * fdE('ins') - (myWars().length ? .002 : 0);
+  function people() { S.wp = (S.wp || 1) * (1 + baseGrow() / 52); S.hp ??= {}; const g = 1 + myGrow() / 52; for (let i = 0; i < S.own.length; i++) if (S.own[i] === S.me) S.hp[i] = clamp((S.hp[i] || 1) * g, .5, 4); }
+  /* sahələrə yatırım: S.m.fd = {sahə: fond}, S.m.iv = {sahə: həftəlik gəlirin faizi}. Fond həftədə 0,7% azalır */
+  const FD = { ordu: 'Ordu', ins: 'İnsanlar', teh: 'Təhsil', iqt: 'İqtisadiyyat', yer: 'Yeni torpaqlar' };
+  const fdK = () => { const q = SC.pol[S.me]; return Math.max(1e-6, gdp() * clamp(q.val / Math.max(1e-9, q.gdp), .005, .2) * 12 / 52); };
+  const fdE = k => { const x = S.m.fd?.[k]; return x > 0 ? 1 - Math.exp(-x / fdK()) : 0; };
+  function invest(k, c) { if (!FD[k]) return 'Belə sahə yoxdur'; if (!(c > 0)) return 'Xəzinədə pul yoxdur'; if (fdE(k) > .97) return 'Bu sahə doludur: başqa sahəyə yatırın'; if (!pay(c)) return NO; (S.m.fd ??= {})[k] = (S.m.fd[k] || 0) + c; return ''; }
+  function investAuto(k, p) { const v = S.m.iv ??= {}; let o = 0; for (const j in v) if (j !== k) o += v[j]; v[k] = clamp(p, 0, 100 - o); return ''; }
+  function funds(net) { const m = S.m; m.fd ??= {}; for (const k in m.fd) m.fd[k] *= .993; if (net > 0 && m.cash > 0) for (const k in m.iv) if (FD[k] && m.iv[k] > 0 && fdE(k) < .97) { const c = Math.min(m.cash, net * m.iv[k] / 100); m.cash -= c; m.fd[k] = (m.fd[k] || 0) + c; } }
+  const garrison = () => { let s = 0; for (let i = 0; i < S.own.length; i++) if (S.own[i] === S.me && SC.own[i] !== S.me) s += SC.pp[i] * .003 * (1 - (S.integ[i] ?? .3)); s *= 1 - .4 * fdE('yer'); return Math.min(s, S.m.men * .5); };
+  const quality = () => S.m.q * (.7 + .3 * S.m.ql) * (1 + .03 * S.m.bl.aka) * (1 + .12 * fdE('ordu')) * (.7 + .35 * S.m.mor / 100);
   function power(o) { // 1000 əsgər ekvivalenti × keyfiyyət
     if (o === S.me) { let e = 0; for (const k in S.m.inv) { const t = TYPES[k]; if (t.cat !== 'sea') e += S.m.inv[k].n * t.price * 10 * (1 + .08 * S.m.mod[t.cat]); } return (Math.max(0, S.m.men - garrison()) * (1 + .08 * S.m.mod.inf) + e) * quality() / 1e3; }
     const t = T(o); return t.alive ? (t.men + t.val * 10 / (SC.ps * t.q * t.q)) * t.q * (.7 + .35 * t.mor / 100) / 1e3 : 0;
@@ -177,12 +189,12 @@ const Engine = (() => {
   const buildCost = k => SC.pol[S.me].val * .05 * (S.m.bl[k] + 1) ** 1.4;
   const spendPer = () => Math.max(20, gdp() / popOf(S.me) * 1e6 * .12);
   function budget() {
-    const m = S.m, G = gdp(), sanc = 1 - S.agg / 250, war = myWars().length, y = year();
-    const tax = G * m.share / 100 / 52 * sanc, tur = G * (y >= 1950 ? .0035 : .002) * (1 + .35 * m.bl.tur) * (m.ad ? 1.7 : 1) * (war ? .25 : 1) * sanc / 52;
+    const m = S.m, G = gdp(), sanc = 1 - S.agg / 250, iq = 1 + .18 * fdE('iqt'), war = myWars().length, y = year();
+    const tax = G * m.share / 100 / 52 * sanc * iq, tur = iq * G * (y >= 1950 ? .0035 : .002) * (1 + .35 * m.bl.tur) * (m.ad ? 1.7 : 1) * (war ? .25 : 1) * sanc / 52;
     const trd = S.trade.reduce((s, o) => s + Math.min(G, SC.pol[o].gdp) * .0025 / 52, 0) * sanc;
     let up = 0; for (const k in m.inv) up += (m.inv[k].n + m.inv[k].d * .4) * price(k) * .38; up = up * (1 - .02 * m.bl.fab) / 52;
     const wage = m.men * .28 * SC.pol[S.me].val / SC.pol[S.me].mil / 52, int = m.loan * .1 / 52;
-    const site = siteAll() * sanc, xr = S.vas.reduce((s, v) => s + vasPay(v), 0), lp = S.lord ? tax * S.lord.r : 0; return { G, tax, tur, trd, site, xr, lp, up, wage, int, tourists: tur * 1e6 / spendPer(), net: tax + tur + trd + xr + site - up - wage - int - lp, sanc };
+    const site = siteAll() * sanc * iq, xr = S.vas.reduce((s, v) => s + vasPay(v), 0), lp = S.lord ? tax * S.lord.r : 0; return { G, tax, tur, trd, site, xr, lp, up, wage, int, tourists: tur * 1e6 / spendPer(), net: tax + tur + trd + xr + site - up - wage - int - lp, sanc };
   }
   /* ---- vilayətlərdəki tikililər: hər səviyyə həftəlik gəlir verir ---- */
   const SITE = { baz: ['Bazar', .022, 3], far: ['Ferma', .018, 3], med: ['Mədən', .026, 4], zav: ['Zavod', .03, 5], lim: ['Liman', .034, 5], seh: ['Yeni şəhər', .03, 8] };
@@ -224,14 +236,14 @@ const Engine = (() => {
   const fit = a => 1.08 - ((a - 26) / (a < 26 ? 16 : 32)) ** 2 * .75;
   function recruitInfo(f) { // f: {a0,a1,reg,vol,wk}
     let sh = 0, q = 0; for (let a = f.a0; a <= f.a1; a++) { sh += AGE(a); q += AGE(a) * fit(a); }
-    const L = f.reg >= 0 ? [f.reg] : provs(S.me), rate = (f.vol ? .05 : .16) * (1 + .12 * S.m.bl.kaz);
-    let pool = 0; for (const i of L) pool += Math.max(0, SC.pp[i] * twn(i) * (1 + .15 * (S.site[i]?.seh || 0)) * sh * .5 * rate * (SC.own[i] === S.me ? 1 : (S.integ[i] ?? .3) * .6) - (S.drain[i] || 0));
-    const ql = q / sh * (.62 + .55 * (1 - Math.exp(-f.wk / 9))) * (f.vol ? 1.1 : 1), kit = .1 * SC.pol[S.me].val / SC.pol[S.me].mil;
+    const L = f.reg >= 0 ? [f.reg] : provs(S.me), rate = (f.vol ? .05 : .16) * (1 + .12 * S.m.bl.kaz) * (1 + .3 * fdE('ins'));
+    let pool = 0; for (const i of L) pool += Math.max(0, popP(i) * (1 + .15 * (S.site[i]?.seh || 0)) * sh * .5 * rate * (SC.own[i] === S.me ? 1 : (S.integ[i] ?? .3) * .6) - (S.drain[i] || 0));
+    const ql = q / sh * (.62 + .55 * (1 - Math.exp(-f.wk / 9))) * (f.vol ? 1.1 : 1) * (1 + .06 * fdE('teh')), kit = .1 * SC.pol[S.me].val / SC.pol[S.me].mil;
     return { pool: Math.floor(pool), ql, cost: kit * (1 + f.wk * .06) * (f.vol ? 1.5 : 1), L };
   }
   function recruit(f, n) {
     const r = recruitInfo(f); n = Math.floor(Math.min(n, r.pool)); if (n < 1) return 'Bu şərtlərlə uyğun adam qalmayıb: yaşı və ya vilayəti genişləndirin'; if (!pay(n * r.cost)) return NO;
-    for (const i of r.L) S.drain[i] = (S.drain[i] || 0) + n * SC.pp[i] / r.L.reduce((s, j) => s + SC.pp[j], 0);
+    for (const i of r.L) S.drain[i] = (S.drain[i] || 0) + n * popP(i) / r.L.reduce((s, j) => s + popP(j), 0);
     S.m.ord.push({ m: n, q: +r.ql.toFixed(3), w: f.wk, t: f.wk, a: [f.a0, f.a1], r: f.reg }); if (!f.vol) S.m.mor = Math.max(20, S.m.mor - Math.min(6, n / S.m.men * 8)); return '';
   }
   // muzdlu əsgər: hazır təlimlidir, 1 həftəyə gəlir, sayı məhduddur və tədricən yenilənir
@@ -292,16 +304,16 @@ const Engine = (() => {
   /* ---- bir həftə ---- */
   const rnd = () => { S.seed = (S.seed * 1664525 + 1013904223) >>> 0; return S.seed / 4294967296; };
   function economy() {
-    const m = S.m, b = budget(), war = myWars().length; m.cash += b.net; if (m.ad) m.ad--;
-    m.g *= 1 + (2.5 - Math.max(0, m.share - 4) * .3 - (war ? 1 : 0)) / 5200;
-    m.mor += (clamp(82 - Math.max(0, m.share - Math.max(8, SC.pol[S.me].val / SC.pol[S.me].gdp * 100)) * 2, 20, 90) - m.mor) * .025;
+    const m = S.m, b = budget(), war = myWars().length; m.cash += b.net; funds(b.net); people(); if (m.ad) m.ad--;
+    m.g *= 1 + (2.5 - Math.max(0, m.share - 4) * .3 - (war ? 1 : 0) + 1.2 * fdE('teh')) / 5200;
+    m.mor += (clamp(82 - Math.max(0, m.share - Math.max(8, SC.pol[S.me].val / SC.pol[S.me].gdp * 100)) * 2 + 6 * fdE('ordu'), 20, 95) - m.mor) * .025;
     if (m.cash < 0) { m.men *= .99; m.mor = Math.max(10, m.mor - .8); }
     for (const k in m.auto) { const n = m.auto[k]; if (!n) continue; if (k === 'men') recruit({ a0: 18, a1: 40, reg: -1, vol: 1, wk: 8 }, n); else if (m.cash > n * cost(k)) order(k, n); }
     for (const o of m.ord) if (--o.w <= 0) { if (o.cp !== undefined) { if (S.own[o.cp] === S.me) { S.cap = o.cp; m.mor = Math.max(10, m.mor - 3); news(`Paytaxt ${P(o.cp)[0]} vilayətinə köçdü`, 1); } else news('Köçürülən vilayət itirildi, paytaxt yerində qaldı', 1); } else if (o.b) { m.bl[o.b]++; news(`${B[o.b][0]}: ${m.bl[o.b]}-ci səviyyə hazırdır`, 1); } else if (o.s) { if (S.own[o.p] === S.me) { const z = S.site[o.p] ??= {}; z[o.s] = (z[o.s] || 0) + 1; news(`${P(o.p)[0]}: ${o.s === 'seh' ? S.sn[o.p] + ' şəhəri' : siteName(o.s)} hazırdır${z[o.s] > 1 ? `, səviyyə ${z[o.s]}` : ''}`, 1); } } else if (o.m) { addMen(o.m, o.q); m.coh.unshift([S.week, Math.round(o.m), o.a, o.r, o.q]); m.coh.length = Math.min(m.coh.length, 8); } else slot(o.k).n += o.n; }
     m.ord = m.ord.filter(o => o.w > 0); if (m.ar !== 0) for (const k in m.inv) if (m.inv[k].d >= 1 && m.cash > 0) { const n = Math.min(Math.floor(m.inv[k].d), Math.floor(m.cash * .3 / repairCost(k))); if (n > 0) { m.cash -= n * repairCost(k); m.inv[k].d -= n; m.ord.push({ k, n, w: 2, t: 2, fix: 1 }); } }
     for (const w of m.wnd) if (--w[1] <= 0) addMen(w[0], m.ql); m.wnd = m.wnd.filter(w => w[1] > 0);
     for (const i in S.drain) if ((S.drain[i] *= .985) < 1) delete S.drain[i];
-    for (const i in S.integ) S.integ[i] = Math.min(.95, S.integ[i] + .005);
+    for (const i in S.integ) S.integ[i] = Math.min(.95, S.integ[i] + .005 * (1 + 2 * fdE('yer')));
     envoys(); S.vas = S.vas.filter(v => T(v.o).alive); for (const v of S.vas) v.l = clamp(v.l + vasDrift(v), 0, 100); for (const o of S.trade) T(o).rel = Math.min(60, Math.max(T(o).rel, T(o).rel + .2)); { const F = foesOf(S.me); if (F.length) for (let i = 0; i < S.p.length; i++) if (i !== S.me && T(i).alive && T(i).rel < 40 && F.some(f => warWith(f, i))) T(i).rel += .4; }
     S.agg = Math.max(0, S.agg - .2); m.mz = (m.mz || 0) * .93; for (const i in S.im) if ((S.im[i] *= .93) < .5) delete S.im[i];
     if (S.tw && S.own[S.tw.p] === S.me && (S.tw.k += .006) >= 1) { news(`Qəsəbəniz böyüdü: ${P(S.tw.p)[0]} rayonu tam sizindir`, 1); S.tw = null; }
@@ -512,5 +524,5 @@ const Engine = (() => {
   const MIX = { cal: [{ can: 1.5, cav: .6 }, { cav: 1.8 }] };
   function histForce(h, s) { const n = s === 'a' ? h.na : h.nb, o = s === 'a' ? h.nb : h.na, by = {}, eq = {}; for (const k of types(h.y)) if (TYPES[k].cat !== 'sea') by[k] = .5 / types(h.y).length; const mx = MIX[h.id]?.[s === 'a' ? 0 : 1] || by; for (const k in mx) eq[k] = Math.round(n * mx[k] * .4 / (TYPES[k].price * 10)) || 1; const base = h.na / h.nb < 1.08 ? 1.35 * h.nb / h.na : 1; return { name: h[s], men: n, eq, q: s === 'a' ? +Math.min(2, base).toFixed(2) : 1, y: h.y, mod: {} }; }
 
-  return { init, scenario, era, types, arsenal, start, pack, load, get S() { return S; }, get SC() { return SC; }, set log(f) { log = f; }, close() { S = null; }, year, nm, P, provs, treaty, allied, gdp, pgdp, popOf, garrison, quality, power, army, aides, join, hurt, diverters, pool, attPool, defPool, joinP, moveTime, move, trim, scPower, price, warWith, myWars, B, buildCost, budget, build, advert, adCost, trade, loan, loanMax, devCost, develop, fortCost, fortify, frontier, SITE, SITEQ, siteName, siteLv, sitesFor, siteInc, siteCost, siteAll, siteOrd, siteNo, site, siteBest, siteBulk, box, boxTake, levy, levyGain, levyWait, recruitInfo, recruit, mercInfo, merc, capOf, capCost, capOrd, moveCap, market, seller, importEq, reborn, dismiss, cost, order, repairCost, repair, sell, modCost, modern, tick, share, offline, declare, reach, canAttack, nukeBlock, nukes, garrisonOf, force, myForce, free, biome, settle, peaceInfo, peace, cede, demand, terms, aidCost, aid, pact, pactInfo, envoy, isLord, dmPay, dmYes, dmNo, lordFree, lordStop, ofYes, ofNo, vas, vasPay, vasInfo, vassal, vasRate, vasFree, vasDrift, RATE, foesOf, neighbors, eqOf, capture, H, histForce, news };
+  return { init, scenario, era, types, arsenal, start, pack, load, get S() { return S; }, get SC() { return SC; }, set log(f) { log = f; }, close() { S = null; }, year, nm, P, provs, treaty, allied, gdp, pgdp, popOf, popP, FD, fdE, fdK, invest, investAuto, grow: () => baseGrow() + myGrow(), garrison, quality, power, army, aides, join, hurt, diverters, pool, attPool, defPool, joinP, moveTime, move, trim, scPower, price, warWith, myWars, B, buildCost, budget, build, advert, adCost, trade, loan, loanMax, devCost, develop, fortCost, fortify, frontier, SITE, SITEQ, siteName, siteLv, sitesFor, siteInc, siteCost, siteAll, siteOrd, siteNo, site, siteBest, siteBulk, box, boxTake, levy, levyGain, levyWait, recruitInfo, recruit, mercInfo, merc, capOf, capCost, capOrd, moveCap, market, seller, importEq, reborn, dismiss, cost, order, repairCost, repair, sell, modCost, modern, tick, share, offline, declare, reach, canAttack, nukeBlock, nukes, garrisonOf, force, myForce, free, biome, settle, peaceInfo, peace, cede, demand, terms, aidCost, aid, pact, pactInfo, envoy, isLord, dmPay, dmYes, dmNo, lordFree, lordStop, ofYes, ofNo, vas, vasPay, vasInfo, vassal, vasRate, vasFree, vasDrift, RATE, foesOf, neighbors, eqOf, capture, H, histForce, news };
 })();

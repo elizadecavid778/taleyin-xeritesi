@@ -1,0 +1,11 @@
+// əhali normal artır, yatırım işləyir və pulu itirmir, köhnə yaddaş açılır
+import {readFileSync as r} from 'node:fs';
+const E=new Function(r('data.js','utf8')+r('engine.js','utf8')+';return Engine')();E.init(JSON.parse(r('world.json')),JSON.parse(r('eras.json')));let bad=0;const ok=(c,t)=>{if(!c){bad++;console.log('SƏHV',t)}};
+for(const [y,n] of [[1530,'Səfəvilər'],[1914,'Osmanlı imperiyası'],[2026,'Azərbaycan']]){const me=E.scenario(y).pol.findIndex(q=>q.name===n);
+ const go=(iv,once)=>{const S=E.start(y,me);S.m.auto={};for(const k in iv)E.investAuto(k,iv[k]);if(once){const c=S.m.cash;ok(E.invest(once,c*.5)===''&&Math.abs(S.m.cash-c*.5)<1e-6*c,'pul çıxılmadı')}const p0=E.popOf(me),g0=E.gdp(),pr=E.provs(me).length;for(let i=0;i<260;i++){S.ev=S.dm=S.of=null;S.wars=S.wars.filter(w=>w.a!==me&&w.d!==me);E.tick()}ok(E.provs(me).length===pr,'vilayət dəyişdi');return{pop:(E.popOf(me)/p0-1)*20,gdp:(E.gdp()/g0-1)*20,cash:S.m.cash,q:E.quality(),tax:E.budget().tax,pool:E.recruitInfo({a0:18,a1:40,reg:-1,vol:1,wk:8}).pool,fd:E.fdE('ordu')}};
+ const a=go({}),f=v=>Object.entries(v).map(([k,x])=>k+' '+(+x).toPrecision(3)).join(' ');console.log(y,'heç nə  ',f(a));ok(a.pop>.2&&a.pop<1.2,'artım qeyri-real');
+ for(const [k,m] of [['ins','pop'],['ordu','q'],['teh','gdp'],['iqt','tax']]){const b=go({[k]:50});console.log('   ',k,f(b));ok(b[m]>a[m]*1.005,k+' işləmir')}const c=go({},'iqt');console.log('    bir dəfə iqt',f(c));ok(Object.values(c).every(x=>isFinite(x)),'NaN');
+ const S=E.start(y,me);E.investAuto('ins',50);E.investAuto('iqt',50);E.investAuto('teh',25);ok(S.m.iv.teh===0,'100% həddi');ok(E.invest('ins',S.m.cash*2)!=='','çox pul');for(let i=0;i<9;i++)E.invest('ordu',(S.m.cash=E.fdK()));ok(/doludur/.test(E.invest('ordu',1e-9)),'dolu');
+ const d=JSON.parse(JSON.stringify(E.pack()));for(const k of ['wp','hp'])delete d[k];delete d.m.fd;delete d.m.iv;const L=E.load(d);for(let i=0;i<5;i++){L.ev=null;E.tick()}ok(isFinite(E.popOf(me))&&isFinite(L.m.cash),'köhnə yaddaş')}
+{const me=E.scenario(2026).pol.findIndex(q=>q.name==='Azərbaycan');const S=E.start(2026,me);const t=performance.now();for(let i=0;i<100;i++)E.tick();console.log('həftə ms',((performance.now()-t)/100).toFixed(1))}
+console.log(bad?'UĞURSUZ '+bad:'KEÇDİ');process.exit(bad?1:0);
