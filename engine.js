@@ -133,7 +133,7 @@ const Engine = (() => {
   // məğlubiyyətdən sonra eyni dünyada bir rayonla davam etmək
   function reborn(p, t) {
     const old = S.me, reg = { p, t: t ? 1 : 0 }; if (S.over !== 'lost') return 'Ölkəniz hələ məğlub olmayıb'; const wasReg = !!S.reg; SC = scenario(S.y, reg); const me = SC.pol.length - 1, q = SC.pol[me], z = { men: q.mil, val: q.val, q: q.q, rel: 0, mor: 80, alive: 1 }; if (wasReg) S.p[me] = z; else { S.p.push(z); T(old).alive = 0; }
-    S.me = me; S.reg = reg; S.tw = t ? { p, k: TOWN } : null; S.w0 = S.week; S.own[p] = me; delete S.integ[p]; delete S.forts[p]; S.bm = {}; S.sh = null; S.tx = {}; S.au = {}; S.rb = {}; S.rc = {}; S.st = {}; S.mv = []; S.ev = null; S.pacts = []; S.vas = []; S.env = {}; S.lord = S.dm = S.of = null; S.trade = []; S.drain = {}; S.im = {}; S.agg = 0; S.over = ''; S.seen = 0; S.wars = S.wars.filter(w => w.a !== old && w.d !== old && w.a !== me && w.d !== me); for (const k in S.truce) if (k.split('_').includes(String(me))) delete S.truce[k]; S.p.forEach(x => x.rel = 0);
+    S.me = me; S.reg = reg; S.tw = t ? { p, k: TOWN } : null; S.w0 = S.week; S.own[p] = me; delete S.integ[p]; delete S.forts[p]; S.bm = {}; S.hits = {}; S.sh = null; S.tx = {}; S.au = {}; S.rb = {}; S.rc = {}; S.st = {}; S.mv = []; S.ev = null; S.pacts = []; S.vas = []; S.env = {}; S.lord = S.dm = S.of = null; S.trade = []; S.drain = {}; S.im = {}; S.agg = 0; S.over = ''; S.seen = 0; S.wars = S.wars.filter(w => w.a !== old && w.d !== old && w.a !== me && w.d !== me); for (const k in S.truce) if (k.split('_').includes(String(me))) delete S.truce[k]; S.p.forEach(x => x.rel = 0);
     delete S.cap; delete S.caps; S.m = newM(q); S.m.bx = S.week; const a = arsenal(q.val, q.q, year(), SC.ps); for (const k in a) S.m.inv[k] = { n: a[k], d: 0 }; news(`${q.name} müstəqilliyini elan etdi`, 1); return '';
   }
   function start(y, me, reg, el = 1) {
@@ -512,12 +512,16 @@ const Engine = (() => {
     const a = .75 * aa / (aa + v * 1.5 + 1); let hit = 0; const lost = {}; for (const k in h) { const i = Math.min(.8, a * BM[k][2]); hit += h[k] * (1 - i); lost[k] = one(k) ? eq[k] : Math.min(eq[k], eq[k] * i * .2); }
     hit *= Math.sqrt(quality()); const t = T(o), all = t.val / (SC.ps * t.q * t.q); return { o, hit, stop: v ? 1 - hit / Math.sqrt(quality()) / v : 0, lost, men: Math.min(G.men * .3, hit * 11), val: Math.min(all * .1, hit * 1.1), ind: Math.min(.06, .5 * hit / Math.max(1, all)), soft: Math.min(.5, Math.max(.8 * hit * 10 / Math.max(1, G.men + eqOf(G.eq) * 10), .6 * Math.min(.3, hit * 11 / Math.max(1, G.men)))), all };
   }
+  /* zərbə izləri: S.hits[p] = {w son həftə, n zərbə sayı, me: 1 siz vurmusunuz | 0 sizi vurublar, o qarşı tərəf, men, eq, cash, ind, own: sizin sərf etdiyiniz silahlar}. 26 həftə saxlanır */
+  const addEq = (a, b) => { for (const k in b) if (b[k] > 0) a[k] = (a[k] || 0) + b[k]; return a; };
+  function mark(p, me, o, x) { const H = S.hits ??= {}; let h = H[p]; if (!h || h.me !== me || h.o !== o) h = H[p] = { n: 0, me, o, men: 0, eq: {}, cash: 0, ind: 0, own: {} }; h.w = S.week; h.n++; h.men += x.men || 0; h.cash += x.cash || 0; h.ind += x.ind || 0; addEq(h.eq, x.eq); addEq(h.own, x.own); }
   function bomb(p, eq0, tg) {
     const no = bombNo(p); if (no) return { no }; const eq = {}; for (const x of bombKit(p)) { const n = clamp(Math.floor(+eq0[x.k] || 0), 0, x.n); if (x.ok && n) eq[x.k] = n; } if (!Object.keys(eq).length) return { no: 'Ən azı bir silah seçin' };
-    const x = bombPlan(p, eq), t = T(x.o), u = .8 + rnd() * .4, r = { p, o: x.o, from: bombFrom(p).p, stop: x.stop, men: 0, val: 0, ind: 0, lost: {}, eq }; S.sw = S.week;
+    const x = bombPlan(p, eq), t = T(x.o), u = .8 + rnd() * .4, eqs = () => arsenal(t.val, t.q, year(), SC.ps), e0 = eqs(), r = { p, tg, o: x.o, from: bombFrom(p).p, stop: x.stop, men: 0, val: 0, ind: 0, lost: {}, eq }; S.sw = S.week;
     for (const k in eq) { const n = one(k) ? eq[k] : Math.min(eq[k], Math.floor(x.lost[k] * u + rnd())); if (n) { S.m.inv[k].n -= n; r.lost[k] = n; } } trim();
     if (tg === 'val') { r.val = Math.min(.12, x.val * u / Math.max(1, x.all)); t.val *= 1 - r.val; } else if (tg === 'ind') { r.ind = x.ind * u; t.ai = Math.max(.4, (t.ai || 1) * (1 - r.ind)); t.val *= 1 - r.ind * .3; S.agg = clamp(S.agg + 2, 0, 100); }
-    else { r.men = Math.round(x.men * u); t.men = Math.max(50, t.men - r.men); }
+    else { r.men = Math.round(x.men * u); t.val *= 1 - Math.min(.03, .25 * x.val * u / Math.max(1, x.all)); }
+    if (tg === 'val' || tg === 'ind') r.men = Math.round(x.men * u * (tg === 'val' ? .25 : .1)); t.men = Math.max(50, t.men - r.men); { const e1 = eqs(); r.eqL = {}; for (const k in e0) if (e0[k] > (e1[k] || 0)) r.eqL[k] = e0[k] - (e1[k] || 0); } mark(p, 1, x.o, { men: r.men, eq: r.eqL, ind: r.ind, own: r.lost });
     r.soft = x.soft * (tg === 'ind' ? .3 : 1) * u; (S.bm ??= {})[p] = Math.min(.6, (S.bm[p] || 0) + r.soft); r.bm = S.bm[p]; t.mor = clamp(t.mor - 1 - 6 * Math.min(1, r.soft * 2 + r.val * 5 + r.ind * 8), 10, 100); count('bmb'); const w = warWith(x.o, S.me); w[w.a === S.me ? 'ld' : 'la'] += r.men;
     if (!S.of && !vasInfo(x.o).no && (t.mor < 30 || power(x.o) < power(S.me) * .3) && rnd() < .5) { S.of = { k: 'vas', o: x.o, t: S.week + 8 }; r.of = 1; news(`${nm(x.o)} bombalara dözmür: sülh üçün xərac təklif edir`, 1); }
     news(`${P(p)[0]} uzaqdan vuruldu${r.men ? `, düşmən itkisi ${r.men}` : ''}`, 1); return r;
@@ -525,10 +529,12 @@ const Engine = (() => {
   function bombed(e, w) { // düşmənin uzaqdan zərbəsi
     if (year() < 1936 || w.w < 3 || SC.pol[e].tribe || rnd() > .09 || power(e) < power(S.me) * .2) return; const t = T(e), B = provs(e), L = provs(S.me).map(p => [p, Math.min(...B.slice(0, 40).map(b => kmPP(b, p)))]).filter(x => x[1] < (year() < 1960 ? 1200 : 4000)); if (!L.length) return;
     const p = rnd() < .3 && L.some(x => x[0] === capOf(S.me)) ? capOf(S.me) : L[Math.floor(rnd() * L.length)][0], v = .006 * t.val / (SC.ps * t.q * t.q) * (.6 + rnd() * .8); t.val *= .996; let aa = 0; for (const k in S.m.inv) if (TYPES[k].cat === 'aa') aa += S.m.inv[k].n * TYPES[k].price * age(k, year());
-    const i = .85 * aa / (aa + v * 4 + 1), hit = v * (1 - i) * Math.sqrt(t.q), men = Math.round(Math.min(S.m.men * .01, hit * 8)), cash = Math.min(Math.max(0, S.m.cash) * .02, SC.pol[S.me].val * .004); S.m.men = Math.max(100, S.m.men - men); S.m.cash -= cash * (1 - i); S.m.mor = Math.max(10, S.m.mor - 1.5 * (1 - i)); trim();
-    S.sh = { p, from: B[0], w: S.week }; news(`${nm(e)} ${P(p)[0]} vilayətini uzaqdan vurdu: ${men} əsgər itkisi, ${Math.round(i * 100)}%-ni müdafiəniz dayandırdı`, 1);
+    const i = .85 * aa / (aa + v * 4 + 1), hit = v * (1 - i) * Math.sqrt(t.q), men = Math.round(Math.min(S.m.men * .01, hit * 8)), cash = Math.min(Math.max(0, S.m.cash) * .02, SC.pol[S.me].val * .004); S.m.men = Math.max(100, S.m.men - men); S.m.cash -= cash * (1 - i); S.m.mor = Math.max(10, S.m.mor - 1.5 * (1 - i));
+    const lost = {}, K = Object.keys(S.m.inv).filter(k => TYPES[k].cat !== 'sea' && S.m.inv[k].n >= 1), K3 = K.sort((a, b) => S.m.inv[b].n * TYPES[b].price - S.m.inv[a].n * TYPES[a].price).slice(0, 4); for (const k of K3) { const n = Math.min(Math.ceil(S.m.inv[k].n * .01), Math.floor(hit * .5 / K3.length / TYPES[k].price + rnd())); if (n > 0) { S.m.inv[k].n -= n; S.m.inv[k].d += Math.round(n * .4); lost[k] = n; } } trim(); mark(p, 0, e, { men, eq: lost, cash: cash * (1 - i) });
+    S.sh = { p, from: B[0], w: S.week, men, eq: lost, cash: cash * (1 - i), stop: i, o: e }; news(`${nm(e)} ${P(p)[0]} vilayətini uzaqdan vurdu: ${men} əsgər itkisi, ${Math.round(i * 100)}%-ni müdafiəniz dayandırdı`, 1);
   }
   function world() {
+    for (const p in S.hits) if (S.week - S.hits[p].w > 26) delete S.hits[p];
     for (const p in S.bm) { S.bm[p] *= .9; if (S.bm[p] < .03 || S.own[p] === S.me) delete S.bm[p]; }
     for (const v of [...S.vas]) if (v.l < 15 && rnd() < .06) { S.vas = S.vas.filter(x => x !== v); delete S.truce[v.o + '_' + S.me]; news(`${nm(v.o)} üsyan etdi və xərac verməkdən imtina etdi`, 1); if (!warWith(v.o, S.me)) { declare(v.o, S.me); warWith(v.o, S.me).nx = 3; } }
     const busy = {}; for (const w of S.wars) busy[w.a] = busy[w.d] = 1;
