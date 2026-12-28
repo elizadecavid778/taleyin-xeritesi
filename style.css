@@ -20,7 +20,7 @@ h1{font-size:clamp(34px,5vw,52px)}h2{font-size:32px}h3{font-size:21px}p{margin:0
 #tabs button{border-radius:0;background:none;padding:6px 2px;font-size:14px;min-height:54px}
 #tabs button[aria-pressed=true]{background:var(--red)}
 button{font:600 16px "Fira Sans",sans-serif;color:var(--ink);background:#4a4335;border:0;border-radius:5px;min-height:44px;min-width:44px;padding:8px 14px;cursor:pointer}
-button:hover{filter:brightness(1.15)}button:disabled{opacity:.45;cursor:default}
+button:hover{filter:brightness(1.15)}button:disabled,button[aria-disabled=true]{opacity:.45;cursor:default}
 button.go{background:var(--red);color:#fff}button.on{background:var(--sand);color:#2a2113}
 :focus-visible{outline:3px solid var(--sand);outline-offset:2px}
 input[type=search]{width:100%;font:16px "Fira Sans",sans-serif;padding:11px 12px;border-radius:5px;border:0;background:var(--ink);color:#1c1c18}
@@ -86,3 +86,7 @@ textarea{width:100%;font:13px/1.4 monospace;padding:10px;border-radius:5px;borde
 #guide.hot>div small{color:#4a3d24}
 #guide button:not(.go){background:var(--deep)}#guide.hot button{font-size:18px}
 @media(max-width:860px) and (max-height:740px){#guide{height:64px}#zoom{grid-template-columns:auto auto;left:8px;bottom:8px}#pace{width:204px;grid-template-columns:44px 44px 1fr;bottom:42px;right:8px}#pace .play{grid-column:auto;height:58px;font-size:15px}#pace button{min-height:58px;padding:4px}}
+.plan{display:grid;grid-template-columns:1fr 1fr;gap:6px}.plan button{min-height:52px;font-size:15px;line-height:1.2;padding:6px}
+.trp{display:grid;grid-template-columns:minmax(0,1fr) 96px 96px;gap:8px;align-items:center;font-size:15px}.trp>div span,.trp>div small{display:block;line-height:1.25}.trp input{width:100%;min-height:44px}.trp>b{font-size:14px;color:var(--dim)}
+#fbar button small{color:inherit}
+.lnk{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 16px;border-radius:5px;background:var(--red);color:#fff;font-weight:600;text-decoration:none}.steps{margin:0;padding-left:24px;display:grid;gap:8px}#xu{font-size:13px;width:100%}

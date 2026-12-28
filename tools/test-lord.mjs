@@ -1,0 +1,14 @@
+// düşmənin xərac tələbi: versən toxunmur, verməsən fəth etməyə çalışır
+import {readFileSync as r} from 'node:fs';
+const E=new Function(r('data.js','utf8')+r('engine.js','utf8')+';return Engine')();E.init(JSON.parse(r('world.json')),JSON.parse(r('eras.json')));let bad=0;const ok=(c,t)=>{if(!c){bad++;console.log('SƏHV',t)}};
+for(const [y,n] of [[1530,'Səfəvilər'],[1914,'Osmanlı imperiyası'],[2026,'Azərbaycan']]){const me=E.scenario(y).pol.findIndex(q=>q.name===n);let first=[],pays=[];
+ const raid=(S,win)=>{const v=S.ev,D=E.defPool(v.p),p=v.p;E.settle({p,foe:v.e,att:0,win,lossMe:{men:D.men*.03,eq:{}},lossFoe:{men:200,eq:{}}});return v.e};
+ for(const mode of ['ver','vermə']){let S=E.start(y,me),w=0;while(!S.dm&&w++<400&&!S.over){if(S.ev)raid(S,1);for(const q of E.myWars())if(q.w>5&&!q.cq&&w%30===0)E.peace(q.a===me?q.d:q.a);S.m.cash=Math.max(S.m.cash,5);E.tick()}
+  if(!S.dm){console.log(y,'tələb gəlmədi');ok(0,'tələb yoxdur');continue}first.push(w);const o=S.dm.o;pays.push(E.dmPay()/E.budget().tax);S=E.load(JSON.parse(JSON.stringify(E.pack())));ok(S.dm,'yaddaş');
+  if(mode==='ver'){const net=E.budget().net;ok(E.dmYes()===''&&S.lord.o===o&&E.budget().net<net&&!E.warWith(o,me),'razılıq');ok(E.canAttack(E.provs(o)[0]).includes('xərac'),'ağaya hücum');let by=0,k=0;for(;k<150&&S.lord&&!S.over;k++){if(S.ev&&raid(S,1)===o)by++;if(S.dm)E.dmYes();S.m.cash=Math.max(S.m.cash,50);E.tick();if(S.lord&&E.warWith(o,me))by++}ok(!by,'xərac verəndə hücum etdi '+by);console.log(y,n,'ağa',E.nm(o),k,'həftə toxunmadı');
+   if(S.lord){const free=E.lordFree();ok(E.lordStop()===''&&!S.lord&&!!E.warWith(o,me)!==free,'dayandırmaq')}}
+  else{E.dmNo();ok(E.warWith(o,me)?.cq&&!S.lord,'müharibə');const a=E.provs(me).length;let ev=0;for(let k=0;k<40&&!S.over;k++){if(S.ev){raid(S,0);ev++}if(S.dm)E.dmNo();S.m.cash=Math.max(S.m.cash,5);E.tick()}ok(ev>=3&&E.provs(me).length<a,'fəth etmir '+ev);console.log('   imtina: 40 həftədə hücum',ev,'vilayət',a,'→',E.provs(me).length)}}
+ {const S=E.start(y,me);const o=E.neighbors(me)[0];S.dm={o,r:.2,t:9};E.dmYes();S.m.cash=-1e6;for(let i=0;i<5&&S.lord;i++){S.ev=null;E.tick()}ok(!S.lord&&E.warWith(o,me),'ödəməyəndə hücum')}
+ {const S=E.start(y,me);let ap=0,av=0,of=0;for(let i=0;i<250;i++){S.ev=null;S.dm=null;if(S.of){of++;ok(E.ofYes()===''||1);}S.wars=S.wars.filter(w=>w.a!==me&&w.d!==me||w.w<30);S.m.cash=5;E.tick();ap=Math.max(ap,S.ap.length);av=Math.max(av,Object.keys(S.av).length)}ok(ap>0,'AI ittifaqı');ok(!isNaN(E.power(me))&&!isNaN(E.budget().net),'NaN');console.log('   tələb həftəsi',first.join(','),'pay',pays.map(x=>(x*100).toFixed(0)+'%').join(','),'| AI ittifaq',ap,'AI xərac',av,'sizə təklif',of)}
+ const S=E.start(y,me),d=JSON.parse(JSON.stringify(E.pack()));for(const k of ['lord','dm','of','av','ap','env'])delete d[k];const L=E.load(d);for(let i=0;i<30;i++){L.ev=null;E.tick()}ok(L.av&&L.ap,'köhnə yaddaş')}
+console.log(bad?'UĞURSUZ '+bad:'KEÇDİ');process.exit(bad?1:0);

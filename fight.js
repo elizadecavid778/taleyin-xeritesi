@@ -6,21 +6,26 @@ const inMod = () => $('modal').hidden === false;
 /* ---------- hazırlıq ---------- */
 let prep = null;
 function prepare(p) { // hücum
-  const no = E.canAttack(p); if (no) return toast(no, 1); if (spd) spd0 = spd; spd = 0; const r = E.reach(p), A = r.land ? E.attPool(p) : E.pool(-1); prep = { pool: A.eq, p, foe: S.own[p], att: 1, G: E.garrisonOf(p), max: Math.max(100, r.land ? A.men : Math.min(A.men, r.lift)), land: r.land, men: 0, eq: {}, hp: r.land ? E.aides(S.own[p]) : [] }; setup();
+  const no = E.canAttack(p); if (no) return toast(no, 1); if (spd) spd0 = spd; spd = 0; const r = E.reach(p), A = E.attPool(p); prep = { pool: A.eq, p, foe: S.own[p], att: 1, G: E.garrisonOf(p), home: A.men, lift: r.land ? 1e12 : r.lift, land: r.land, hp: E.aides(S.own[p]) }; setup();
 }
 function raid() { // müdafiə
-  const v = S.ev; if (!v) return; if (spd) spd0 = spd; spd = 0; const D = E.defPool(v.p); prep = { pool: D.eq, p: v.p, foe: v.e, att: 0, G: E.force(v.e, v.f), max: Math.max(100, D.men), land: 1, men: 0, eq: {}, hp: E.aides(v.e) }; setup();
+  const v = S.ev; if (!v) return; if (spd) spd0 = spd; spd = 0; const D = E.defPool(v.p); prep = { pool: D.eq, p: v.p, foe: v.e, att: 0, G: E.force(v.e, v.f), home: D.men, lift: 1e12, land: 1, hp: E.aides(v.e) }; setup();
 }
-function setup() {
-  share(100); prepD();
-}
-function share(p) { prep.pc = p; prep.men = Math.round(prep.max * p / 100); for (const k in prep.pool) prep.eq[k] = Math.ceil(prep.pool[k] * p / 100); }
-const reD = f => { const o = [...$('modal').querySelectorAll('details')].map(d => d.open); f(); prepD(); $('modal').querySelectorAll('details').forEach((d, i) => d.open = o[i]); };
-act.share = v => reD(() => share(+v));
+/* prep: men/eq döyüşə başlayanlar, rm/re yedək, gar qarnizon da çağırılıb */
+const maxM = () => Math.max(100, Math.floor(prep.home + (prep.gar ? Math.floor(E.garrison()) : 0)));
+const maxA = () => Math.min(maxM(), Math.max(100, Math.floor(prep.lift))); // dənizdə ilk səfərə gəmilərin tutumu qədər, qalanı yedək kimi ikinci səfərlə
+function setup() { prep.gar = 0; plan(100, 0); prepD(); }
+function plan(a, r) { const P = prep, m = maxM(); P.pc = a + ' ' + r; P.men = Math.min(maxA(), Math.round(m * a / 100)); P.rm = Math.min(m - P.men, Math.round(m * (a + r) / 100) - P.men); P.eq = {}; P.re = {}; for (const k in P.pool) { P.eq[k] = Math.ceil(P.pool[k] * a / 100); P.re[k] = Math.min(P.pool[k] - P.eq[k], Math.round(P.pool[k] * r / 100)); } }
+const reD = f => { const m = $('modal').firstChild, y = m?.scrollTop || 0, o = [...$('modal').querySelectorAll('details')].map(d => d.open); f(); prepD(); $('modal').querySelectorAll('details').forEach((d, i) => d.open = o[i]); $('modal').firstChild.scrollTop = y; };
+act.plan = v => reD(() => plan(...v.split(' ').map(Number)));
+act.gar = () => reD(() => { prep.gar = prep.gar ? 0 : 1; const [a, r] = (prep.pc || '100 0').split(' ').map(Number); plan(a, r); });
+const resF = P => E.myForce(P.rm, Object.fromEntries(Object.entries(P.re).filter(x => x[1] > 0))), hasR = P => P.rm > 0 || Object.values(P.re).some(n => n > 0);
 const defBase = y => y < 1935 ? .3 : .42; // müdafiəçinin üstünlüyü (tools/test-stance.mjs ilə ölçülüb)
 const odds = r => r > 1.2 ? ['Üstünlük sizdədir', 'good'] : r > .85 ? ['Qüvvələr bərabərdir, taktika həll edəcək', ''] : ['Düşmən güclüdür, risk böyükdür', 'bad'];
 const full = P => E.join(E.myForce(P.men, P.eq), P.hp.filter(h => h.on).map(h => h.G)); // siz + müttəfiqlər
-const mk = (P, seed) => { const me = full(P), b = Battle.create({ seed, bi: E.biome(P.p), A: P.att ? me : P.G, B: P.att ? P.G : me, fort: P.att ? .06 : Math.min(.65, defBase(E.year()) + .03 * S.m.bl.qal + (S.st[P.p] ? .05 : 0) + .04 * (S.forts[P.p] || 0)) }); return b; };
+/* düşmən də qoşununun 20%-ni yedəkdə saxlayır */
+const cut = (G, k) => { const eq = {}; for (const t in G.eq) { const r = Math.floor(G.eq[t] * .2), n = k < .5 ? r : G.eq[t] - r; if (n > 0) eq[t] = n; } const r = Math.floor(G.men * .2); return { ...G, men: k < .5 ? r : G.men - r, eq }; };
+const mk = (P, seed) => { const me = full(P), en = P.G.men >= 1000 ? cut(P.G, .8) : P.G, b = Battle.create({ seed, bi: E.biome(P.p), A: P.att ? me : en, B: P.att ? en : me, fort: P.att ? .06 : Math.min(.65, defBase(E.year()) + .03 * S.m.bl.qal + (S.st[P.p] ? .05 : 0) + .04 * (S.forts[P.p] || 0)) }); b.rs = {}; if (hasR(P)) b.rs[P.att ? 'A' : 'B'] = { f: resF(P) }; if (en !== P.G) b.rs[P.att ? 'B' : 'A'] = { f: cut(P.G, .2) }; return b; };
 act.ally = v => reD(() => { const h = prep.hp.find(h => h.o === +v); h.on = h.on ? 0 : 1; });
 /* udma ehtimalı: eyni qüvvələrlə 8 müxtəlif meydanda sınaq döyüşü, hissə-hissə hesablanır ki, ekran donmasın */
 let simN = 0;
@@ -40,27 +45,33 @@ function advice(P) {
     return `<div class="item"><div><b class="${ok ? 'good' : 'bad'}">${ok ? '✓' : '!'} ${CL[c][0]}: ${nf(V[c] / T * 100)}%</b><small style="display:block">Ən yaxşı cavab: ${TYPES[k].name}. ${ok ? 'Texnikanız çatır.' : `Hələ ${nf(n)} ədəd lazımdır.`}</small></div>${ok || !P.att ? '' : btn('abuy', m ? `Al ${nf(m)}, ${usd(m * c1)}` : 'Pul çatmır', `${k} ${m}`, '', !m)}</div>`; }).join('');
 }
 act.abuy = v => { const [k, n] = v.split(' '), e = E.order(k, +n, 'buy'); if (e) return toast(e, 1); save(); head(); toast(`${nf(+n)} ədəd ${TYPES[k].name} alındı, 1 həftəyə gəlir. Sonra hücum edin.`); reD(() => { }); };
-const oddsT = () => { const [t, c] = odds(strength(full(prep)) / strength(prep.G)); return `<b class="${c}">${t}</b>`; };
+const all = P => hasR(P) ? E.join(full(P), [resF(P)]) : full(P);
+const oddsT = () => { const [t, c] = odds(strength(all(prep)) / strength(prep.G)); return `<b class="${c}">${t}</b>`; };
 const strength = f => (f.men + E.eqOf(f.eq)) * Math.pow(f.q, .7) ** 2 / 1e3;
 function prepD() {
-  const P = prep, war = E.warWith(S.me, P.foe), my = () => strength(full(P));
+  const P = prep, war = E.warWith(S.me, P.foe), my = () => strength(all(P));
   dialog(`<h2>${P.att ? `${esc(E.P(P.p)[0])} üzərinə hücum` : `${esc(E.P(P.p)[0])} vilayətinin müdafiəsi`}</h2>${P.att && !war ? `<p class="bad">Bu, ${esc(E.nm(P.foe))} ilə müharibə deməkdir.</p>` : ''}
   <div class="duel"><div><span class="big" id="pmy">${pw(my())}</span><br><small>siz${P.hp.some(h => h.on) ? ' və müttəfiqlər' : ''}</small></div><small>qüvvə</small><div><span class="big">${pw(strength(P.G))}</span><br><small>${esc(E.nm(P.foe))}: ${num(P.G.men)} əsgər</small></div></div>
   <div><b id="pch"></b><p id="podds">${oddsT()}</p></div>${P.att ? '' : `<p>Müdafiədə vaxt sizin tərəfinizdədir. Səngərlər: ${2 + (S.forts[P.p] || 0)}, istehkam səviyyəsi ${S.forts[P.p] || 0}.</p>`}
-  <small>${P.att ? 'Ehtiyat ordu və bu yerə qonşu rayonlardakı qoşun gedə bilər.' : E.capOf(S.me) === P.p ? 'Paytaxtdır: bütün ehtiyat ordu müdafiəyə çatır.' : 'Rayondakı bütün qoşun və ehtiyat ordunun 75%-i müdafiəyə çatır.'}</small>
-  <div><h3>Ordunun nə qədəri getsin?</h3><div class="row four">${[25, 50, 75, 100].map(p => btn('share', p + '%', p, P.pc === p ? 'on' : '')).join('')}</div></div>
-  <div><h3>Müttəfiq köməyi</h3>${P.hp.length ? P.hp.map(h => `<div class="item"><div><b>${esc(E.nm(h.o))}</b><small style="display:block">${num(h.G.men)} əsgər, ${nf(Object.values(h.G.eq).reduce((a, b) => a + b, 0))} texnika</small></div>${btn('ally', h.on ? 'Gəlir ✓' : 'Çağır', h.o, h.on ? 'on' : '')}</div>`).join('') : `<small>${P.land ? 'Müttəfiqiniz yoxdur. «Müharibə» bölməsində ittifaq bağlayın.' : 'Dənizdən hücuma müttəfiq qoşulmur.'}</small>`}</div>
+  <div style="display:grid;gap:10px"><h3>Qoşunu bölün</h3><small>Bütün rayonlardakı qoşununuz gedə bilər. Döyüşə gedənlər dərhal vuruşur. Yedək arxada gözləyir, döyüşün ortasında «Yedəyi göndər» basanda təzə qüvvə kimi girir.</small>
+  ${P.land ? '' : `<small>Dənizdən desant: gəmiləriniz bir səfərə ${num(maxA())} əsgər daşıyır, onlar döyüşə başlayır. Qalan əsgərlər yedək kimi ikinci səfərlə gəlir. Gəmi alsanız, daha çoxu birdən çıxar.</small>`}
+  <div class="plan">${[['100 0', 'Hamısı döyüşə'], ['75 25', '75% döyüşə, 25% yedəyə'], ['50 50', 'Yarısı yedəyə'], ['50 0', 'Yarısı getsin, yarısı qalsın']].map(([v, l]) => btn('plan', l, v, P.pc === v ? 'on' : '')).join('')}</div>
+  <div class="trp"><b>Qoşun</b><b>Döyüşə</b><b>Yedəyə</b>${trow('men', infName(E.year()), maxM(), P.men, P.rm)}${Object.keys(P.pool).map(k => trow(k, TYPES[k].name, P.pool[k], P.eq[k], P.re[k])).join('')}</div>
+  ${(() => { const g = Math.floor(E.garrison()); return g >= 1 && P.land ? `<div class="item"><div><b>Qarnizonu da götür: ${num(g)} əsgər</b><small style="display:block">Tutulmuş vilayətləri qoruyurlar. Çağırsanız, ruh yüksəkliyi 4% düşür.</small></div>${btn('gar', P.gar ? 'Gəlir ✓' : 'Çağır', '', P.gar ? 'on' : '')}</div>` : ''; })()}</div>
+  <div><h3>Müttəfiq köməyi</h3>${P.hp.length ? P.hp.map(h => `<div class="item"><div><b>${esc(E.nm(h.o))}</b><small style="display:block">${num(h.G.men)} əsgər, ${nf(Object.values(h.G.eq).reduce((a, b) => a + b, 0))} texnika</small></div>${btn('ally', h.on ? 'Gəlir ✓' : 'Çağır', h.o, h.on ? 'on' : '')}</div>`).join('') : `<small>${S.pacts.length ? 'Müttəfiqləriniz bu düşmənlə vuruşmur: onunla müqavilələri var.' : 'Müttəfiqiniz yoxdur. «Müharibə» bölməsində ittifaq bağlayın.'}</small>`}</div>
   <details id="padv"><summary>Hansı texnika lazımdır?</summary>${advice(P)}<small>Faiz düşmən qüvvəsinin tərkibidir.${Battle.ammo(full(P)) < .95 ? ' Toplarınız qoşunun 15%-dən çoxdur, mərmi hamısına çatmır: piyada və zirehli əlavə edin.' : ''}</small></details>
-  ${P.land ? '' : '<small>Dənizdən desant: qoşunun sayı gəmilərin tutumu ilə məhdudlaşır.</small>'}
-  <details><summary>Dəqiq seçim: hər qoşun növü ayrıca</summary><label class="f" for="pm"><span>${infName(E.year())}: <b id="pml">${num(P.men)}</b></span><input type="range" id="pm" min="100" max="${Math.max(100, P.max)}" value="${P.men}"></label>
-  <div class="two">${Object.keys(P.eq).map(k => `<label class="f" for="pe-${k}"><span>${TYPES[k].name}: <b id="pl-${k}">${nf(P.eq[k])}</b> / ${nf(P.pool[k])}</span><input type="range" id="pe-${k}" data-pe="${k}" min="0" max="${P.pool[k]}" value="${P.eq[k]}"></label>`).join('')}</div></details>
   <div class="row foot">${btn('go', 'Özüm idarə edim', 'me', 'go gr')}${btn('go', 'Avtomatik döyüş', 'auto', 'gr')}${btn(P.att ? 'close' : 'giveup', P.att ? 'İmtina' : 'Geri çəkil')}</div>`); chance();
 }
-document.addEventListener('input', e => { const t = e.target; if (!prep || !(t.id === 'pm' || t.dataset.pe)) return; if (t.id === 'pm') { prep.men = +t.value; $('pml').textContent = num(prep.men); } else { prep.eq[t.dataset.pe] = +t.value; $('pl-' + t.dataset.pe).textContent = nf(+t.value); } $('pmy').textContent = pw(strength(full(prep))); $('podds').innerHTML = oddsT(); chance(); });
+const trow = (k, n, mx, a, r) => `<div><span>${n}</span><small id="tl-${k}">${trl(mx, a, r)}</small></div>${[['a', a, 'döyüşə'], ['r', r, 'yedəyə']].map(([w, v, l]) => `<input type="number" inputmode="numeric" min="0" max="${mx}" value="${v}" data-tr="${k}" data-w="${w}" aria-label="${n}, ${l}">`).join('')}`;
+const trl = (mx, a, r) => `Var ${nf(mx)}, qalır ${nf(Math.max(0, mx - a - r))}`;
+document.addEventListener('input', e => { // say yazılanda: ikisinin cəmi olandan çox olmasın, artığı o biri sütundan çıxsın
+  const t = e.target, k = t.dataset?.tr; if (!prep || !k) return; const P = prep, M = k === 'men', mx = M ? maxM() : P.pool[k], v = clamp(Math.floor(+t.value) || 0, 0, mx), w = t.dataset.w; let a = M ? P.men : P.eq[k], r = M ? P.rm : P.re[k]; if (w === 'a') { a = M ? Math.min(v, maxA()) : v; r = Math.min(r, mx - a); if (a < v) t.value = a; } else { r = v; a = Math.min(a, mx - r); }
+  if (M) { P.men = a; P.rm = r; } else { P.eq[k] = a; P.re[k] = r; } P.pc = ''; if (+t.value > mx) t.value = mx; const o = $('modal').querySelector(`[data-tr="${k}"][data-w="${w === 'a' ? 'r' : 'a'}"]`); if (o) o.value = w === 'a' ? r : a; $('tl-' + k).textContent = trl(mx, a, r); $('modal').querySelectorAll('.plan .on').forEach(x => x.classList.remove('on')); $('pmy').textContent = pw(strength(all(P))); $('podds').innerHTML = oddsT(); chance();
+});
 act.giveup = () => { const P = prep; prep = null; E.settle({ p: P.p, foe: P.foe, att: 0, win: 0, lossMe: { men: 0, eq: {} }, lossFoe: { men: 0, eq: {} } }); ownDirty = dirty = true; closeD(); save(); if (finish()) return; if (spd0) { spd = spd0; spd0 = 0; last = performance.now(); } render(1); };
 act.go = v => {
-  const P = prep; prep = null; closeD(); if (P.att && !E.warWith(S.me, P.foe)) E.declare(S.me, P.foe); P.tot = full(P);
-  const b = mk(P, P.p * 7 + S.week + 1); FB = { b, side: P.att ? 'A' : 'B', mode: 'war', P, tr: P.att ? 0 : 2 + (S.forts[P.p] || 0) }; if (v === 'auto') { if (!P.att) autoTr(); Battle.auto(b); endFight(); } else enter();
+  const P = prep; if (P.men < 100 && !Object.values(P.eq).some(n => n > 0)) return toast('Döyüşə ən azı 100 əsgər göndərin', 1); P.men = Math.max(P.men, 1); for (const k in P.eq) if (!P.eq[k]) delete P.eq[k]; if (P.gar && P.men + P.rm > P.home) S.m.mor = Math.max(10, S.m.mor - 4); prep = null; closeD(); if (P.att && !E.warWith(S.me, P.foe)) E.declare(S.me, P.foe); P.tot = full(P);
+  const b = mk(P, P.p * 7 + S.week + 1); FB = { b, side: P.att ? 'A' : 'B', mode: 'war', P, tr: P.att ? 0 : 2 + (S.forts[P.p] || 0) }; if (b.rs[FB.side] && v !== 'auto') b.rs[FB.side].man = 1; if (v === 'auto') { if (!P.att) autoTr(); Battle.auto(b); endFight(); } else enter();
 };
 
 /* ---------- döyüş bölməsi (sərbəst, tarixi, onlayn) ---------- */
@@ -147,7 +158,7 @@ function bar() {
   const M = mine(), sl = M.filter(u => fsel.has(u.id)), L = sl.length ? sl : M, same = L.length && L.every(u => u.st === L[0].st) ? L[0].st : null, def = !!FB.b.tr;
   const O = [['att', def ? 'Əks-hücum' : 'Hücum et'], ['fl', 'Cinahdan vur'], ['def', 'Müdafiədə dur']];
   $('fplay').hidden = FB.deploy || on || !!FB.b.win; playB($('fplay'), !FB.pause);
-  $('fbar').innerHTML = `<div class="ctl">${FB.deploy ? btn('fgo', 'Döyüşə başla', '', 'go') : on ? '' : btn('fspd', `Sürət ${FB.sp * 2}×`)}${FB.deploy && (FB.tr > 0 || FB.trM) ? btn('ftr', `Səngər qaz (${FB.tr})`, '', FB.trM ? 'on' : '') : ''}${!FB.deploy && !on && Battle.guns(FB.b, FB.side).length ? btn('fsv', 'Yaylım', '', FB.svM ? 'on' : '') : ''}${!FB.deploy && FB.mode === 'war' ? btn('ftalk', 'Anlaşma') : ''}</div>
+  $('fbar').innerHTML = `<div class="ctl">${FB.deploy ? btn('fgo', 'Döyüşə başla', '', 'go') : on ? '' : btn('fspd', `Sürət ${FB.sp * 2}×`)}${FB.deploy && (FB.tr > 0 || FB.trM) ? btn('ftr', `Səngər qaz (${FB.tr})`, '', FB.trM ? 'on' : '') : ''}${!FB.deploy && !on && Battle.guns(FB.b, FB.side).length ? btn('fsv', 'Yaylım', '', FB.svM ? 'on' : '') : ''}${!FB.deploy && FB.b.rs?.[FB.side] ? btn('fres', `Yedəyi göndər<br><small>${num(FB.b.rs[FB.side].f.men)} əsgər</small>`, '', 'go') : ''}${!FB.deploy && FB.mode === 'war' ? btn('ftalk', 'Anlaşma') : ''}</div>
   <div class="ord">${O.map(([k, l]) => btn('fst', l, k, same === k ? 'on' : '')).join('')}${btn('fback', 'Geri çəkil')}</div>
   <div class="grp"><span>${sl.length ? `Əmr alan: ${sl.length} dəstə` : 'Əmr alan: hamı'}</span>${btn('fnone', 'Hamı', '', sl.length ? '' : 'on')}${cats.map(c => btn('fsel', SHORT[c], c, sl.length && sl.length < M.length && sl.every(u => TYPES[u.k].cat === c) ? 'on' : '')).join('')}${btn('fmore', more ? 'Bağla' : 'Digər', '', more ? 'on' : '')}</div>
   ${more ? `<div class="grp">${btn('fbox', 'Qutu ilə seç', '', boxMode ? 'on' : '')}${btn('fm', 'Xətt', 'line')}${btn('fm', 'Paz', 'wedge')}${btn('fm', 'Kare', 'sq')}${btn('fstop', 'Dayan')}${btn('fquit', on ? 'Təslim ol' : 'Döyüşü burax')}</div>` : ''}`;
@@ -161,15 +172,15 @@ Object.assign(act, {
   },
   fback2() { closeD(); if (FB) { FB.pause = !!FB.pz; bar(); } },
   fdeal(k) { const d = talks().find(x => x.k === k), b = FB?.b; if (!d || b.win || -d.cash > Math.max(0, S.m.cash)) return; closeD(); FB.deal = d; b.win = d.k === 'prov' || !FB.P.att ? FB.side : FB.side === 'A' ? 'B' : 'A'; endFight(); },
-  fnone() { fsel.clear(); bar(); }, fgo() { if (FB.tr) autoTr(); FB.deploy = false; FB.trM = false; thinkAt = 0; bar(); hud(); }, fpause() { FB.pause = !FB.pause; bar(); }, fspd() { FB.sp = FB.sp >= 4 ? .5 : FB.sp * 2; bar(); }, fsel(v) { fsel.clear(); for (const u of mine()) if (v === 'all' || TYPES[u.k].cat === v) fsel.add(u.id); }, fbox() { boxMode = !boxMode; bar(); },
-  fm(v) { if (!fsel.size) return toast('Əvvəl qoşun seçin', 1); order({ fm: v }); }, fstop: () => order({ stop: 1 }), fback: () => forAll({ back: 1 }), fst: v => forAll({ st: v }), fmore() { more = !more; bar(); }, fsv() { if (Battle.svWait(FB.b, FB.side) > 0) return toast('Toplar doldurulur', 1); FB.svM = !FB.svM; bar(); hud(); }, ftr() { FB.trM = !FB.trM; bar(); hud(); },
+  fnone() { fsel.clear(); bar(); }, fgo() { if (FB.tr) autoTr(); FB.deploy = false; FB.trM = false; thinkAt = 0; bar(); hud(); }, fpause() { FB.pause = !FB.pause; bar(); }, fspd() { FB.sp = FB.sp >= 4 ? .5 : FB.sp * 2; bar(); }, fsel(v) { fsel.clear(); for (const u of mine()) if (v === 'all' || TYPES[u.k].cat === v) fsel.add(u.id); bar(); }, fbox() { boxMode = !boxMode; bar(); },
+  fm(v) { if (!fsel.size) return toast('Əvvəl qoşun seçin', 1); order({ fm: v }); }, fstop: () => order({ stop: 1 }), fback() { if (!fsel.size && FB.b.rs) delete FB.b.rs[FB.side]; forAll({ back: 1 }); }, fres() { if (Battle.reinforce(FB.b, FB.side)) { Snd.play('horn'); toast('Yedək döyüşə girdi'); } bar(); hud(); }, fst: v => forAll({ st: v }), fmore() { more = !more; bar(); }, fsv() { if (Battle.svWait(FB.b, FB.side) > 0) return toast('Toplar doldurulur', 1); FB.svM = !FB.svM; bar(); hud(); }, ftr() { FB.trM = !FB.trM; bar(); hud(); },
   fquit() { FB.pause = true; dialog(`<h2>Döyüşü buraxırsınız?</h2><p>${FB.mode === 'war' ? 'Bu, məğlubiyyət sayılacaq. Sağ qalan qoşun geri çəkiləcək.' : 'Döyüş məğlubiyyətlə bitəcək.'}</p><div class="row">${btn('fquit2', 'Burax', '', 'go')}${btn('fstay', 'Davam et')}</div>`); }, fstay() { closeD(); FB.pause = false; bar(); }, fquit2() { closeD(); FB.b.win = FB.side === 'A' ? 'B' : 'A'; FB.quit = 1; if (FB.mode === 'host') sendSnap(); if (FB.mode === 'guest') nr?.presence({ q: 1 })?.catch(() => { }); endFight(); }
 });
 // heç nə seçilməyibsə, əmr hamıya gedir və seçim boş qalır
 const forAll = o => { const none = !fsel.size; if (none) for (const u of mine()) fsel.add(u.id); order(o); if (none) fsel.clear(); bar(); };
 const sendSnap = () => { const s = Battle.snap(FB.b); s.d = Math.max(0, Math.round(FB.wait || 0)); nr?.presence({ s }).catch(() => { }); };
 function hud() {
-  if (!FB?.b) return; const b = FB.b, o = FB.side === 'A' ? 'B' : 'A', f = s => Battle.sum(b, s) / b.s0[s] * 100, men = s => num(b.u.reduce((t, u) => t + (u.side === s && u.k === 'inf' && !u.out ? u.n0 * u.s / u.s0 : 0), 0)), col = s => `background:${Battle.COL[s]}`, T = Math.max(0, b.tl - b.t);
+  if (!FB?.b) return; { const e = FB.side === 'A' ? 'B' : 'A'; if (FB.b.ru?.[e] && !FB.er) { FB.er = 1; toast('Düşmən yedəyini döyüşə saldı', 1); } if (FB.b.ru?.[FB.side] && !FB.mr) { FB.mr = 1; bar(); } } const b = FB.b, o = FB.side === 'A' ? 'B' : 'A', f = s => Battle.sum(b, s) / b.s0[s] * 100, men = s => num(b.u.reduce((t, u) => t + (u.side === s && u.k === 'inf' && !u.out ? u.n0 * u.s / u.s0 : 0), 0)), col = s => `background:${Battle.COL[s]}`, T = Math.max(0, b.tl - b.t);
   $('ftop').innerHTML = `<div class="l"><b>${esc(b.f[FB.side].name)}</b> <small>${men(FB.side)} piyada</small><div class="bar"><i style="width:${f(FB.side)}%;${col(FB.side)}"></i></div></div><div style="text-align:center"><b>${FB.deploy ? 'Düzülüş' : FB.wait > 0 ? Math.ceil(FB.wait) : `${Math.floor(T / 60)}:${String(Math.floor(T % 60)).padStart(2, '0')}`}</b></div><div class="r"><b>${esc(b.f[o].name)}</b> <small>${men(o)} piyada</small><div class="bar"><i style="width:${f(o)}%;${col(o)}"></i></div></div>`;
   { const v = $('fbar').querySelector('[data-a=fsv]'), w = Math.ceil(Battle.svWait(b, FB.side)); if (v) { const t = w ? `Yaylım ${w}` : 'Yaylım'; if (v.textContent !== t) v.textContent = t; v.classList.toggle('go', !w && !FB.svM); } }
   $('ftip').textContent = FB.svM ? 'Topların vuracağı yerə toxunun' : FB.trM ? `Səngər üçün yerə toxunun. Qalıb: ${FB.tr}` : FB.deploy ? (FB.b.tr ? 'Qoşunu barmaqla sürükləyib düzün, səngər qazın, sonra «Döyüşə başla» basın.' : 'İstəsəniz, qoşunu sürükləyib düzün. Sonra «Döyüşə başla» basın.') : FB.wait > 0 ? `Döyüş ${Math.ceil(FB.wait)} saniyəyə başlayır: qoşunu düzün` : b.t < (fw > 700 ? 14 : 5) && !fsel.size ? 'Aşağıdan əmr verin və ya dəstəni barmaqla hədəfə sürükləyin' : b.t < 26 && fw > 700 ? (b.duel || FB.side === 'A' ? 'Cinahdan və təpədən zərbə daha güclüdür. Düşmən bayrağını 12 saniyə saxlayan qalib gəlir.' : 'Bayrağı qoruyun. Vaxt bitəndə müdafiəçi qalib gəlir.') : '';
@@ -194,6 +205,7 @@ function endFight() {
   const eqs = o => Object.entries(o.eq).filter(([, n]) => Math.round(n) > 0).map(([k, n]) => `${TYPES[k].name} ${nf(Math.round(n))}`).join(', ') || 'yoxdur'; let x = '', title = win ? 'Qələbə!' : 'Məğlubiyyət';
   let ax = '';
   if (mode === 'war') {
+    if (b.ru?.[side]) { P.men += P.rm; for (const k in P.re) P.eq[k] = (P.eq[k] || 0) + P.re[k]; P.tot = full(P); }
     const T = P.tot, part = (L, g) => ({ men: Math.round(L.men * g.men / Math.max(1, T.men)), eq: Object.fromEntries(Object.entries(L.eq).map(([k, n]) => [k, n * (g.eq[k] || 0) / Math.max(1e-9, T.eq[k] || 0)])) }), all = { men: me.men, eq: { ...me.eq } };
     for (const h of P.hp) if (h.on) { const l = part(all, h.G); E.hurt(h.o, l, P.att ? 5 : 2); ax += `<p>${esc(E.nm(h.o))} sizinlə vuruşdu, itkisi ${num(l.men)}.</p>`; } Object.assign(me, part(all, P));
     const r = E.settle({ p: P.p, foe: P.foe, att: P.att, win, lossMe: me, lossFoe: fo, deal: FB.deal?.k === 'prov' ? null : FB.deal }), n = E.P(P.p)[0]; ownDirty = dirty = true; E.tick(); if (S.over !== 'lost') E.tick();

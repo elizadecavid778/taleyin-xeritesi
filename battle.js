@@ -30,7 +30,14 @@ const Battle = (() => {
     const tot = f => f.men + Object.entries(f.eq).reduce((s, [k, n]) => s + (TYPES[k].cat === 'sea' ? 0 : n * TYPES[k].price * 10), 0), u = Math.max(tot(A), tot(B)) / 13;
     const b = { t: 0, tl, duel, T: terrain(seed, bi), f: { A, B }, u: [...blocks(A, 'A', u, 1), ...blocks(B, 'B', u, 101)], cap: { A: 0, B: 0 }, win: '', hq: { A: { x: 110, y: 500 }, B: { x: 1420, y: 500 } }, fort, ir: { A: infRange(A.y), B: infRange(B.y) } };
     for (const s of ['A', 'B']) { const L = b.u.filter(x => x.side === s), row = { inf: 0, arm: 0, art: 1, aa: 2, air: 3, uav: 3 }, cnt = [0, 0, 0, 0], tn = [0, 0, 0, 0]; L.forEach(x => tn[row[TYPES[x.k].cat]]++); for (const x of L) { const r = row[TYPES[x.k].cat], i = cnt[r]++, gap = Math.min(92, 860 / tn[r]); x.x = s === 'A' ? 300 - r * 66 : 1215 + r * 66; x.y = 500 + (i - (tn[r] - 1) / 2) * gap; x.a = s === 'A' ? 0 : Math.PI; x.st = null; x.dg = 0; x.tx = null; x.tg = 0; x.fr = 0; x.fm = 'line'; } }
-    b.am = { A: ammo(A), B: ammo(B) }; b.s0 = { A: sum(b, 'A'), B: sum(b, 'B') }; return b;
+    b.un = u; b.am = { A: ammo(A), B: ammo(B) }; b.s0 = { A: sum(b, 'A'), B: sum(b, 'B') }; return b;
+  }
+  /* yedək: b.rs = {A|B: {f: qüvvə, man: oyunçu özü göndərir}}. Arxadan dincəlmiş dəstələr kimi girir.
+     Dincəlmə üstünlüyü yedək 25% olanda 1,5 dəfədir, pay böyüdükcə azalır (tools/test-res.mjs ilə tarazlanıb) */
+  function reinforce(b, s) {
+    const r = b.rs?.[s]; if (!r || b.win) return 0; delete b.rs[s]; const F = b.f[s], fr = r.f, w = v => v.men + Object.entries(v.eq).reduce((t, [k, n]) => t + (TYPES[k].cat === 'sea' ? 0 : n * TYPES[k].price * 10), 0), N = blocks(fr, s, Math.max(w(fr) / 10, b.un * .6), s === 'A' ? 41 : 141), fresh = 1 + .5 * Math.min(1, .25 * (w(F) + w(fr)) / Math.max(1, w(fr))), st = b.u.find(u => u.side === s && !u.out && !u.rt)?.st || (s === 'A' ? 'att' : 'def');
+    N.forEach((u, i) => { const c = Math.floor(i / 9), n = Math.min(9, N.length - c * 9); Object.assign(u, { q: u.q * fresh, x: s === 'A' ? 60 + c * 50 : 1540 - c * 50, y: 500 + (i % 9 - (n - 1) / 2) * 92, a: s === 'A' ? 0 : Math.PI, st, dg: 0, tx: null, tg: 0, fr: 0, fm: 'line' }); b.u.push(u); });
+    const eq = { ...F.eq }; for (const k in fr.eq) eq[k] = (eq[k] || 0) + fr.eq[k]; b.f[s] = { ...F, men: F.men + fr.men, eq }; b.am[s] = ammo(b.f[s]); b.s0[s] += N.reduce((t, u) => t + u.s * u.q, 0); (b.ru ??= {})[s] = 1; return N.length;
   }
   const sum = (b, s) => b.u.reduce((t, u) => t + (u.side === s && !u.out ? u.s * u.q : 0), 0);
   const inC = (L, x, y) => L.some(c => hyp(c.x - x, c.y - y) < c.r);
@@ -93,6 +100,7 @@ const Battle = (() => {
     // qərargahın tutulması
     const gr = s => b.u.filter(u => u.side === s && !u.out && !u.rt && !ty(u).air);
     for (const s of b.duel ? ['A', 'B'] : ['A']) { const h = b.hq[s === 'A' ? 'B' : 'A'], nr = (o, r) => gr(o).some(u => hyp(u.x - h.x, u.y - h.y) < r); b.cap[s] = nr(s, 80) && !nr(s === 'A' ? 'B' : 'A', 120) ? b.cap[s] + DT : Math.max(0, b.cap[s] - DT * 2); if (b.cap[s] >= 12) b.win = s; }
+    if (b.rs) for (const s in b.rs) if (!gr(s).length || (!b.rs[s].man && (sum(b, s) < b.s0[s] * .92 || b.t > b.tl * .08))) reinforce(b, s);
     const a = gr('A').length, c = gr('B').length; if (!b.win) { if (!c) b.win = 'A'; else if (!a) b.win = 'B'; else if (b.t >= b.tl) b.win = b.duel ? (sum(b, 'A') >= sum(b, 'B') ? 'A' : 'B') : 'B'; }
   }
 
@@ -240,5 +248,5 @@ const Battle = (() => {
     // atəş izləri
     const m = new Map(b.u.map(u => [u.id, u])); for (const u of L) { const e = u.fr && m.get(u.fr); if (!e || e.out) continue; const t = ty(u), big = gun(u), ph = (o.t * (t.cat === 'art' ? .9 : 2.6) + u.id * .37) % 1, ay = t.air ? -26 : 0, by = ty(e).air ? -26 : 0, x1 = u.x, y1 = u.y + ay, x2 = e.x, y2 = e.y + by, old = b.f[u.side].y < 1450; if (range(b, u) < 60) { c.strokeStyle = '#fff9'; c.lineWidth = 2; const a = o.t * 14 + u.id; c.beginPath(); c.moveTo((x1 + x2) / 2 + Math.cos(a) * 12, (y1 + y2) / 2 - 8 + Math.sin(a) * 9); c.lineTo((x1 + x2) / 2 - Math.cos(a) * 12, (y1 + y2) / 2 - 8 - Math.sin(a) * 9); c.stroke(); continue; } const arcH = t.cat === 'art' && t.r > 160 ? (big ? 110 : 70) : 0, x = x1 + (x2 - x1) * ph, y = y1 + (y2 - y1) * ph - Math.sin(ph * Math.PI) * arcH; if (arcH) { c.fillStyle = old ? '#3a3026' : '#ffe2a0'; if (big) { c.globalAlpha = .35; for (let i = 1; i < 5; i++) { const q = Math.max(0, ph - i * .025); c.beginPath(); c.arc(x1 + (x2 - x1) * q, y1 + (y2 - y1) * q - Math.sin(q * Math.PI) * arcH, 5 - i * .7, 0, 7); c.fill(); } c.globalAlpha = 1; } c.beginPath(); c.arc(x, y, big ? 5.5 : 3.5, 0, 7); c.fill(); } else { const l = Math.atan2(y2 - y1, x2 - x1); c.strokeStyle = old ? '#4a3a26' : '#ffe9b0'; c.lineWidth = t.hard || t.air ? 3 : 1.8; c.beginPath(); c.moveTo(x, y); c.lineTo(x - Math.cos(l) * 16, y - Math.sin(l) * 16); c.stroke(); } if (big && ph < .3 && !old) { c.fillStyle = '#e9e2d2'; c.globalAlpha = .7 - ph * 2.2; c.beginPath(); c.arc(x1 + Math.cos(u.a) * (24 + ph * 40), y1 - 6 - ph * 30, 9 + ph * 40, 0, 7); c.fill(); c.globalAlpha = 1; } if (big && (ph > .93 || ph < .22)) boom(x2 + Math.sin(u.id) * 10, y2 + 4, ph > .93 ? (ph - .93) * 3.4 : .24 + ph * 3.4, 17); if (!old && ph < .2) { c.fillStyle = '#ffd98a'; c.beginPath(); c.arc(x1 + Math.cos(u.a) * 18, y1 - 2 + Math.sin(u.a) * 10, 5, 0, 7); c.fill(); } if (ph > .85) { c.fillStyle = t.cat === 'art' || t.hard || t.air ? '#ffb35c' : '#d8c6a0'; c.globalAlpha = (1 - ph) * 5; c.beginPath(); c.arc(x2 + Math.sin(u.id) * 10, y2 + 4, t.cat === 'art' || t.air ? 15 : 7, 0, 7); c.fill(); c.globalAlpha = 1; } }
   }
-  return { W, H, DT, COL, create, step, think, salvo, ammo, svWait, guns, SVR, cmd, auto, losses, sum, snap, unsnap, draw, G, range, sprite };
+  return { reinforce, W, H, DT, COL, create, step, think, salvo, ammo, svWait, guns, SVR, cmd, auto, losses, sum, snap, unsnap, draw, G, range, sprite };
 })();
