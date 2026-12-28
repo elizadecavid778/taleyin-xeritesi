@@ -133,7 +133,7 @@ async function cloudLoad(k = 0) {
 }
 function open(id) {
   const d = store.slots.find(s => s.id === id); if (!d) return; S = E.load(d); store.cur = id; tab = 'me'; sel = -1; spd = spd0 = 0; dmSeen = ''; ownDirty = dirty = true; const r = E.offline(Date.now() - d.at); save(); size(); focus(S.me); render(1);
-  if (r) dialog(`<h2>Siz yox ikən ${r.w} həftə keçdi</h2>${tbl([['Büdcə', `<span class="${r.cash < 0 ? 'bad' : 'good'}">${r.cash < 0 ? '' : '+'}${usd(r.cash)}</span>`], ['Hərbçi', '+' + num(r.men)], ...r.eq.map(([k, n]) => [TYPES[k].name, '+' + nf(n)])])}<p class="dim">Siz oyunda olmayanda heç kim hücum etmir. Daha çox artım üçün «Əsgər» və «Texnika» bölməsində daimi istehsalı qurun.</p>${btn('close', 'Davam et', '', 'go')}`);
+  if (r) dialog(`<h2>Siz yox ikən ${r.w} həftə keçdi</h2>${tbl([['Büdcə', `<span class="${r.cash < 0 ? 'bad' : 'good'}">${r.cash < 0 ? '' : '+'}${usd(r.cash)}</span>`], ['Hərbçi', '+' + num(r.men)], ...r.eq.map(([k, n]) => [TYPES[k].name, '+' + nf(n)])])}<p class="dim">Siz oyunda olmayanda kompüter hücum etmir, onlayn oyunçular hücum etsə, ordunuz özü müdafiə olunur. Daha çox artım üçün «Əsgər» və «Texnika» bölməsində daimi istehsalı qurun.</p>${btn('close', 'Davam et', '', 'go')}`);
   else if (S.ev) raid();
 }
 function migrate() { // birinci versiyanın saxlanmış oyunu
@@ -470,7 +470,7 @@ async function boot() {
   try { const s = JSON.parse(localStorage.getItem(KEY)); if (s?.slots) store = { ...store, ...s }; } catch { } if (!store.slots.length) migrate();
   size(); const viaLink = await hashIn(); if (viaLink) dirty = true; else if (store.cur && store.slots.some(s => s.id === store.cur && s.over !== 'lost')) open(store.cur); else setYear(2026); document.fonts?.ready.then(() => dirty = true); fightInit(); requestAnimationFrame(frame);
   addEventListener('hashchange', hashIn);
-  Net.on(w => { if (w === 'cloud') { cok = 0; cloudLoad().then(() => render()); } else if (w === 'out') { cok = 0; render(); } else netEvent(); }); Net.init();
+  Net.on(w => { if (w === 'cloud') { cok = 0; cloudLoad().then(() => { render(); baseSync(); }); } else if (w === 'out') { cok = 0; baseOut(); render(); } else netEvent(); }); Net.init();
 }
 new ResizeObserver(size).observe(st);
 addEventListener('DOMContentLoaded', () => boot().catch(e => { console.error(e); $('load').textContent = 'Xəritə yüklənmədi. İnterneti yoxlayıb səhifəni yeniləyin.'; }));

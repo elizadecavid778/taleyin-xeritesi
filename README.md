@@ -16,7 +16,7 @@ Bunun üçün pulsuz Firebase layihəsi lazımdır:
 1. https://console.firebase.google.com ünvanında layihə yaradın.
 2. **Authentication → Sign-in method** bölməsində Google girişini açın.
 3. **Authentication → Settings → Authorized domains** siyahısına `elizadecavid778.github.io` əlavə edin.
-4. **Realtime Database** yaradın və **Rules** bölməsinə `database.rules.json` faylının məzmununu yapışdırın.
+4. **Realtime Database** yaradın və **Rules** bölməsinə `database.rules.json` faylının məzmununu yapışdırın (fayl dəyişəndə yenidən).
 5. **Project settings → Your apps** bölməsində veb tətbiq əlavə edin və verilən `firebaseConfig` məlumatını `config.js` faylında `null` yerinə yazın (`databaseURL` də olmalıdır).
 
 `firebaseConfig` gizli deyil, məlumatı baza qaydaları qoruyur.

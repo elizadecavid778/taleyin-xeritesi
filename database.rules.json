@@ -1,6 +1,7 @@
 {
   "rules": {
     "users": { "$u": { ".read": "auth != null && auth.uid === $u", ".write": "auth != null && auth.uid === $u" } },
+    "bases": { ".read": "auth != null", "$u": { ".write": "auth != null && auth.uid === $u", ".validate": "newData.child('j').isString() && newData.child('j').val().length < 30000" } },
     "rooms": { "$r": { ".read": "auth != null", "$p": {
       ".write": "auth != null && (!data.exists() || data.child('u').val() === auth.uid) && (!newData.exists() || newData.child('u').val() === auth.uid)",
       ".validate": "newData.child('j').isString() && newData.child('j').val().length < 100000"
