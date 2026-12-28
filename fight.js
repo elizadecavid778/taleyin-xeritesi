@@ -25,6 +25,7 @@ const odds = r => r > 1.2 ? ['Üstünlük sizdədir', 'good'] : r > .85 ? ['Qüv
 const full = P => E.join(E.myForce(P.men, P.eq), P.hp.filter(h => h.on).map(h => h.G)); // siz + müttəfiqlər
 /* düşmən də qoşununun 20%-ni yedəkdə saxlayır */
 const cut = (G, k) => { const eq = {}; for (const t in G.eq) { const r = Math.floor(G.eq[t] * .2), n = k < .5 ? r : G.eq[t] - r; if (n > 0) eq[t] = n; } const r = Math.floor(G.men * .2); return { ...G, men: k < .5 ? r : G.men - r, eq }; };
+const trN = p => 2 + (S.forts[p] || 0) + (E.caps().includes(p) ? 2 : 0); // səngər sayı: istehkam və paytaxt
 const mk = (P, seed) => { const me = full(P), en = P.G.men >= 1000 ? cut(P.G, .8) : P.G, b = Battle.create({ seed, bi: E.biome(P.p), A: P.att ? me : en, B: P.att ? en : me, fort: P.att ? .06 : Math.min(.65, defBase(E.year()) + .03 * S.m.bl.qal + (S.st[P.p] ? .05 : 0) + .04 * (S.forts[P.p] || 0)) }); b.rs = {}; if (hasR(P)) b.rs[P.att ? 'A' : 'B'] = { f: resF(P) }; if (en !== P.G) b.rs[P.att ? 'B' : 'A'] = { f: cut(P.G, .2) }; return b; };
 act.ally = v => reD(() => { const h = prep.hp.find(h => h.o === +v); h.on = h.on ? 0 : 1; });
 /* udma ehtimalı: eyni qüvvələrlə 8 müxtəlif meydanda sınaq döyüşü, hissə-hissə hesablanır ki, ekran donmasın */
@@ -33,7 +34,7 @@ function chance() {
   const id = ++simN, P = prep, R = []; let b = null, n = 0; const box = () => $('pch'); if (!box()) return; box().textContent = 'Udma ehtimalı hesablanır…'; box().className = '';
   const go = () => {
     if (id !== simN || prep !== P || !box()) return; const t = performance.now();
-    while (performance.now() - t < 14) { if (!b) { b = mk(P, 101 + R.length * 37); if (!P.att) dig(b, 'B', 2 + (S.forts[P.p] || 0)); n = 0; } if (n++ % 15 === 0) { Battle.think(b, 'A', true); Battle.think(b, 'B', false); } Battle.step(b); if (b.win || n > 6000) { R.push(b.win === (P.att ? 'A' : 'B')); b = null; if (R.length === 8) break; } }
+    while (performance.now() - t < 14) { if (!b) { b = mk(P, 101 + R.length * 37); if (!P.att) dig(b, 'B', trN(P.p)); n = 0; } if (n++ % 15 === 0) { Battle.think(b, 'A', true); Battle.think(b, 'B', false); } Battle.step(b); if (b.win || n > 6000) { R.push(b.win === (P.att ? 'A' : 'B')); b = null; if (R.length === 8) break; } }
     const w = R.filter(x => x).length; if (R.length === 8) { const c = Math.round(w / 8 * 100); box().textContent = `Udma ehtimalı: ${c === 100 ? '95%-dən çox' : c === 0 ? '5%-dən az' : '~' + c + '%'}`; box().className = c >= 70 ? 'good' : c <= 35 ? 'bad' : ''; } else setTimeout(go, 4);
   }; setTimeout(go, 250);
 }
@@ -52,7 +53,7 @@ function prepD() {
   const P = prep, war = E.warWith(S.me, P.foe), my = () => strength(all(P));
   dialog(`<h2>${P.att ? `${esc(E.P(P.p)[0])} üzərinə hücum` : `${esc(E.P(P.p)[0])} vilayətinin müdafiəsi`}</h2>${P.att && !war ? `<p class="bad">Bu, ${esc(E.nm(P.foe))} ilə müharibə deməkdir.</p>` : ''}
   <div class="duel"><div><span class="big" id="pmy">${pw(my())}</span><br><small>siz${P.hp.some(h => h.on) ? ' və müttəfiqlər' : ''}</small></div><small>qüvvə</small><div><span class="big">${pw(strength(P.G))}</span><br><small>${esc(E.nm(P.foe))}: ${num(P.G.men)} əsgər</small></div></div>
-  <div><b id="pch"></b><p id="podds">${oddsT()}</p></div>${P.att ? '' : `<p>Müdafiədə vaxt sizin tərəfinizdədir. Səngərlər: ${2 + (S.forts[P.p] || 0)}, istehkam səviyyəsi ${S.forts[P.p] || 0}.</p>`}
+  <div><b id="pch"></b><p id="podds">${oddsT()}</p></div>${P.att ? '' : `<p>Müdafiədə vaxt sizin tərəfinizdədir. Səngərlər: ${trN(P.p)}, istehkam səviyyəsi ${S.forts[P.p] || 0}.</p>`}
   <div style="display:grid;gap:10px"><h3>Qoşunu bölün</h3><small>Bütün rayonlardakı qoşununuz gedə bilər. Döyüşə gedənlər dərhal vuruşur. Yedək arxada gözləyir, döyüşün ortasında «Yedəyi göndər» basanda təzə qüvvə kimi girir.</small>
   ${P.land ? '' : `<small>Dənizdən desant: gəmiləriniz bir səfərə ${num(maxA())} əsgər daşıyır, onlar döyüşə başlayır. Qalan əsgərlər yedək kimi ikinci səfərlə gəlir. Gəmi alsanız, daha çoxu birdən çıxar.</small>`}
   <div class="plan">${[['100 0', 'Hamısı döyüşə'], ['75 25', '75% döyüşə, 25% yedəyə'], ['50 50', 'Yarısı yedəyə'], ['50 0', 'Yarısı getsin, yarısı qalsın']].map(([v, l]) => btn('plan', l, v, P.pc === v ? 'on' : '')).join('')}</div>
@@ -71,7 +72,7 @@ document.addEventListener('input', e => { // say yazılanda: ikisinin cəmi olan
 act.giveup = () => { const P = prep; prep = null; E.settle({ p: P.p, foe: P.foe, att: 0, win: 0, lossMe: { men: 0, eq: {} }, lossFoe: { men: 0, eq: {} } }); ownDirty = dirty = true; closeD(); save(); if (finish()) return; if (spd0) { spd = spd0; spd0 = 0; last = performance.now(); } render(1); };
 act.go = v => {
   const P = prep; if (P.men < 100 && !Object.values(P.eq).some(n => n > 0)) return toast('Döyüşə ən azı 100 əsgər göndərin', 1); P.men = Math.max(P.men, 1); for (const k in P.eq) if (!P.eq[k]) delete P.eq[k]; if (P.gar && P.men + P.rm > P.home) S.m.mor = Math.max(10, S.m.mor - 4); prep = null; closeD(); if (P.att && !E.warWith(S.me, P.foe)) E.declare(S.me, P.foe); P.tot = full(P);
-  const b = mk(P, P.p * 7 + S.week + 1); FB = { b, side: P.att ? 'A' : 'B', mode: 'war', P, tr: P.att ? 0 : 2 + (S.forts[P.p] || 0) }; if (b.rs[FB.side] && v !== 'auto') b.rs[FB.side].man = 1; if (v === 'auto') { if (!P.att) autoTr(); Battle.auto(b); endFight(); } else enter();
+  const b = mk(P, P.p * 7 + S.week + 1); FB = { b, side: P.att ? 'A' : 'B', mode: 'war', P, tr: P.att ? 0 : trN(P.p) }; if (b.rs[FB.side] && v !== 'auto') b.rs[FB.side].man = 1; if (v === 'auto') { if (!P.att) autoTr(); Battle.auto(b); endFight(); } else enter();
 };
 
 /* ---------- döyüş bölməsi (sərbəst, tarixi, onlayn) ---------- */

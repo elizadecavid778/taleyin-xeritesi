@@ -1,0 +1,9 @@
+// bir neçə paytaxt
+import {readFileSync as r} from 'node:fs';
+const E=new Function(r('data.js','utf8')+r('engine.js','utf8')+';return Engine')();E.init(JSON.parse(r('world.json')),JSON.parse(r('eras.json')));let bad=0;const ok=(c,t)=>{if(!c){bad++;console.log('SƏHV',t)}};
+for(const [y,n] of [[1530,'Səfəvilər'],[1914,'Osmanlı imperiyası'],[2026,'Azərbaycan']]){const me=E.scenario(y).pol.findIndex(q=>q.name===n);let S=E.start(y,me);const t=(k)=>{for(let i=0;i<k;i++){S.ev=S.dm=S.of=null;S.wars=S.wars.filter(w=>w.a!==me&&w.d!==me);E.tick()}};
+ const L=E.provs(me).filter(p=>p!==E.capOf(me)),m0=E.capOf(me);S.m.cash=1e9;const c1=E.capAddCost();ok(E.addCap(L[0])==='','əlavə');ok(E.capAddCost()>c1,'qiymət artır');for(let i=1;i<5;i++)ok(E.addCap(L[i])==='','eyni vaxtda '+i);ok(/Ən çoxu/.test(E.addCap(L[5])),'hədd');ok(E.addCap(L[0])!=='','təkrar');ok(E.caps().length===1,'hələ hazır deyil');
+ S.m.cash=1e9;t(5);ok(E.caps().length===6&&E.caps()[0]===m0,'6 paytaxt '+E.caps().length);S=E.load(JSON.parse(JSON.stringify(E.pack())));ok(E.caps().length===6,'yaddaş');
+ const g=E.gdp();ok(E.dropCap(L[4])===''&&E.gdp()<g&&E.caps().length===5,'ləğv və gəlir');ok(E.dropCap(m0)!=='','əsas ləğv olunmur');ok(E.mainCap(L[0])===''&&E.capOf(me)===L[0]&&E.caps().length===5&&E.caps().includes(m0),'əsası dəyişmək');
+ ok(E.moveTime(-1,L[1]).km===0,'ən yaxın paytaxtdan');const e=S.own.find((o,p)=>o!==me);S.own[L[0]]=e;ok(E.capOf(me)!==L[0]&&E.caps().includes(E.capOf(me))&&E.caps().length===4,'itən paytaxt');S.own[L[0]]=me;S.m.cash=1e9;ok(E.moveCap(L[6])==='','köçürmək');t(5);ok(E.capOf(me)===L[6],'köçdü');const d=JSON.parse(JSON.stringify(E.pack()));delete d.caps;delete d.cap;E.load(d);ok(E.caps().length===1,'köhnə yaddaş');console.log(y,'qiymət',(c1/E.SC.pol[me].val*100).toFixed(0)+'% büdcə')}
+console.log(bad?'UĞURSUZ '+bad:'KEÇDİ');process.exit(bad?1:0);
