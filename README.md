@@ -21,6 +21,8 @@ Bunun üçün pulsuz Firebase layihəsi lazımdır:
 
 `firebaseConfig` gizli deyil, məlumatı baza qaydaları qoruyur.
 
+Firebase olmadan da dostla oynamaq olur: otaq açılanda cihazlar birbaşa bir-birinə qoşulur (`peer.js`, PeerJS 1.5.5, MIT). Ümumi canlı xəritədə başqa oyunçular üçün Firebase lazımdır.
+
 ## Mənbələr
 
 Natural Earth (vilayətlər), GeoNames (qəsəbə adları, CC BY 4.0), Historical Basemaps (tarixi sərhədlər, GPL-3.0), Our World in Data, Dünya Bankı, SIPRI. Lisenziya: GPL-3.0.

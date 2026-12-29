@@ -291,7 +291,7 @@ const Engine = (() => {
   const pay = c => { if (S.m.cash < c) return false; S.m.cash -= c; return true; };
   const NO = 'Pul çatmır';
   function build(k) { const m = S.m; if (m.bl[k] >= 10) return 'Ən yüksək səviyyədir'; if (m.ord.some(o => o.b)) return 'Eyni vaxtda bir tikinti aparmaq olar'; if (!pay(buildCost(k))) return NO; const w = 5 + 3 * m.bl[k]; m.ord.push({ b: k, w, t: w }); return ''; }
-  function advert() { if (S.m.ad) return 'Kampaniya artıq gedir'; if (!pay(adCost())) return NO; S.m.ad = 12; return ''; }
+  function advert() { if (S.m.ad) return 'Kampaniya artıq gedir'; if (!pay(adCost())) return NO; S.m.ad = 12; count('adv'); return ''; }
   const adCost = () => gdp() * .00012;
   function trade(o) { if (S.trade.includes(o)) { S.trade = S.trade.filter(x => x !== o); return ''; } if (S.trade.length >= 8) return 'Ən çoxu 8 ticarət müqaviləsi ola bilər'; if (T(o).rel < 10) return 'Münasibət ən azı 10 olmalıdır: əvvəl yardım göndərin'; S.trade.push(o); news(`${nm(o)} ilə ticarət müqaviləsi bağlandı`, 1); return ''; }
   const loanMax = () => SC.pol[S.me].val * 1.2;
@@ -547,7 +547,9 @@ const Engine = (() => {
     win: { v: () => cnt('win'), g: (a, l) => a + 1 + Math.floor(Math.min(l, 9) / 3), r: 1.6 }, bmb: { v: () => cnt('bmb'), g: a => a + 2, ok: () => year() >= 1936 && Object.keys(BM).some(k => S.m.inv[k]?.n >= 1), r: 1.1 }, reb: { v: () => cnt('reb'), g: a => a + 1, ok: () => rebs().length > 0, r: 1 },
     men: { v: () => S.m.men, g: a => Math.ceil(a * 1.08), r: 1 }, eq: { v: () => eqOf(S.m.inv) / 10, g: a => Math.ceil(a * 1.1 + 20), r: 1.2 }, sit: { v: () => Object.values(S.site || {}).reduce((s, x) => s + sumV(x), 0), g: (a, l) => a + 2 + Math.min(3, Math.floor(l / 2)), r: 1 },
     dev: { v: () => sumV(S.dev), g: a => a + 2, ok: () => provs(S.me).some(p => (S.dev[p] || 0) < 7), r: .9 }, frt: { v: () => provs(S.me).reduce((s, p) => s + (S.forts[p] || 0), 0), g: a => a + 2, ok: () => provs(S.me).some(p => (S.forts[p] || 0) < 4), r: .8 },
-    gdp: { v: () => gdp(), g: a => a * 1.02, r: 1 }, pct: { v: () => S.pacts.length, g: a => a + 1, ok: () => S.pacts.length < 5 && neighbors(S.me).some(j => !SC.pol[j].tribe && !pactInfo(j).no && !allied(j, S.me)), r: .9 }, mor: { v: () => S.m.mor, g: () => 85, ok: () => S.m.mor < 80, r: .7 } };
+    gdp: { v: () => gdp(), g: a => a * 1.02, r: 1 }, pct: { v: () => S.pacts.length, g: a => a + 1, ok: () => S.pacts.length < 5 && neighbors(S.me).some(j => !SC.pol[j].tribe && !pactInfo(j).no && !allied(j, S.me)), r: .9 }, mor: { v: () => S.m.mor, g: () => 85, ok: () => S.m.mor < 80, r: .7 },
+    prv: { v: () => provs(S.me).length, g: (a, l) => a + 2 + Math.min(3, Math.floor(l / 3)), r: 1.5 }, vas: { v: () => S.vas.length, g: a => a + 1, ok: () => neighbors(S.me).some(j => !SC.pol[j].tribe && !vasInfo(j).no), r: 1.2 }, csh: { v: () => S.m.cash, g: a => Math.max(0, a) + SC.pol[S.me].val * .15, r: .8 },
+    adv: { v: () => cnt('adv'), g: a => a + 1, ok: () => !S.m.ad, r: .7 }, cty: { v: () => caps().reduce((s, p) => s + Object.keys(CB).reduce((n, k) => n + cityLv(p, k), 0), 0), g: a => a + 2, r: 1 }, sts: { v: () => Object.keys(S.st).length, g: a => a + 1, ok: () => Object.keys(S.st).length < provs(S.me).length, r: .7 }, aut: { v: () => Object.values(S.m.auto).filter(x => x).length, g: a => a + 1, ok: () => Object.values(S.m.auto).filter(x => x).length < 4, r: .8 } };
   const lvl = () => S.m.gv?.lv || 1, lvNeed = l => Math.min(7, 2 + l), GMAX = .5; // rəqiblərə səviyyələrdən düşən əlavə güc 50%-i keçmir
   function gvNew(no) { const G = S.m.gv, C = Object.keys(GV).filter(k => k !== no && !G.L.some(x => x.k === k) && (!GV[k].ok || GV[k].ok())), k = C[Math.floor(Math.random() * C.length)] ?? 'men', a = GV[k].v(); return { k, a, g: GV[k].g(a, G.lv) }; }
   function gvs() { const G = S.m.gv ??= { lv: 1, x: 0, L: [], n: 0, b: 0, w: 0 }; while (G.L.length < 3) G.L.push(gvNew()); return G.L.map((x, i) => { const v = GV[x.k].v(), d = Math.max(1e-9, x.g - x.a); return { ...x, i, v, p: clamp((v - x.a) / d, 0, 1), done: v >= x.g, cash: gvCash(x.k) }; }); }
@@ -830,12 +832,20 @@ const Engine = (() => {
   /* ittifaq: ortaq düşmən, ticarət və güc şərti yüngülləşdirir; çatmayan münasibət hədiyyə ilə alınır */
   const AID = 18, foesOf = o => S.wars.filter(w => w.a === o || w.d === o).map(w => w.a === o ? w.d : w.a);
   const aidCost = o => Math.min(SC.pol[o].gdp * .0004, SC.pol[S.me].val * .03) + SC.pol[S.me].val * .003;
-  function aid(o) { if (!pay(aidCost(o))) return NO; T(o).rel = clamp(T(o).rel + AID, -100, 100); const v = vas(o); if (v) v.l = Math.min(100, v.l + 15); return ''; }
+  function aid(o) { if (!pay(aidCost(o))) return NO; T(o).rel = clamp(T(o).rel + AID, -100, 100); const v = vas(o); if (v) v.l = Math.min(100, v.l + 15); if (S.rj?.[o]) S.rj[o].w -= 4; return ''; }
+  /* ölkə təklifi rədd edə bilər: S.rj[ölkə] = {w: bu həftəyədək qəti yox, y: səbəb}. Ticarət, ortaq düşmən və yaxşı münasibət ehtimalı azaldır */
+  const rjOf = o => S.rj?.[o] ? Math.max(0, S.rj[o].w - S.week) : 0;
+  function noWhy(o) {
+    const F = foesOf(S.me), R = [[.12, 'hələ kimsə ilə ittifaq istəmir']], big = F.find(f => power(f) > power(S.me) * 1.3), fr = F.find(f => allied(o, f)), rel = T(o).rel;
+    if (rel < 10) R.push([Math.min(.3, .1 + (10 - rel) / 400), 'münasibətiniz pisdir']); if (power(S.me) < power(o) * .4) R.push([.15, 'sizi zəif sayır']); if (fr !== undefined) R.push([.2, `düşməniniz ${nm(fr)} ilə dostdur`]); else if (big !== undefined) R.push([.13, `${nm(big)} ilə müharibəyə qarışmaq istəmir`]); if (S.agg > 60) R.push([.12, 'aqressiv siyasətinizdən qorxur']);
+    const p = R.reduce((a, x) => a + x[0], 0) - (S.trade.includes(o) ? .1 : 0) - (F.some(f => warWith(f, o)) ? .15 : 0) - (rel > 60 ? .1 : 0); return { p: clamp(p, .04, .65), y: R.sort((a, b) => b[0] - a[0])[0][1] };
+  }
+  function refuse(o) { const { p, y } = noWhy(o); if (rnd() >= p) return ''; (S.rj ??= {})[o] = { w: S.week + 8, y }; delete S.env[o]; return `${nm(o)} ittifaqdan imtina etdi: ${y}`; }
   function pactInfo(o) {
     const F = foesOf(S.me), nb = neighbors(o), rs = []; let need = 25; if (F.some(f => warWith(f, o) || nb.includes(f))) { need -= 15; rs.push('ortaq düşmən'); } if (S.trade.includes(o)) { need -= 10; rs.push('ticarət'); } if (power(S.me) > power(o)) { need -= 5; rs.push('gücünüz'); } if (S.agg > 60) { need += 10; rs.push('aqressivliyiniz (bahalaşdırır)'); }
     if (F.some(f => allied(o, f))) { need += 15; rs.push('düşməninizlə müqaviləsi (bahalaşdırır)'); } if (leftBy(o)) { need += 15; rs.push('sizi yenicə tərk edib (bahalaşdırır)'); }
-    const no = warWith(o, S.me) ? 'Onunla müharibədəsiniz: əvvəl sülh bağlayın' : isLord(o) ? 'Ona xərac verirsiniz: əvvəl xəracı dayandırın' : vas(o) ? 'Onsuz da sizə xərac verir' : S.pacts.length >= 15 ? 'Ən çoxu 15 ittifaq ola bilər: birini pozun' : '', gap = Math.max(0, need - T(o).rel);
-    return { need, no, rs, cost: Math.min(5, Math.ceil(gap / AID)) * aidCost(o), w: clamp(2 + Math.ceil(gap / 15), 3, 10), env: S.env[o] || 0 };
+    const no = warWith(o, S.me) ? 'Onunla müharibədəsiniz: əvvəl sülh bağlayın' : isLord(o) ? 'Ona xərac verirsiniz: əvvəl xəracı dayandırın' : vas(o) ? 'Onsuz da sizə xərac verir' : S.pacts.length >= 15 ? 'Ən çoxu 15 ittifaq ola bilər: birini pozun' : rjOf(o) ? `İmtina edib: ${S.rj[o].y}. ${rjOf(o)} həftədən sonra yenidən təklif edin` : '', gap = Math.max(0, need - T(o).rel);
+    return { need, no, rs, cost: Math.min(5, Math.ceil(gap / AID)) * aidCost(o), w: clamp(2 + Math.ceil(gap / 15), 3, 10), env: S.env[o] || 0, yes: 1 - noWhy(o).p };
   }
   /* müttəfiq birdən ittifaqdan çıxa bilər. leftBy: sizi tərk edib və hələ qayıtmayıb. Səbəb nə qədər çoxdursa, ehtimal o qədər böyükdür */
   const leftBy = o => (S.brk?.[pk2(o, S.me)] || 0) > S.week, breakP = (a, b, w) => { (S.brk ??= {})[pk2(a, b)] = S.week + w; S.ap = S.ap.filter(([x, y]) => pk2(x, y) !== pk2(a, b)); };
@@ -856,11 +866,11 @@ const Engine = (() => {
   function ally(o, need) { if (S.brk) delete S.brk[pk2(o, S.me)]; (S.pw ??= {})[o] = S.week; T(o).rel = Math.max(T(o).rel, need); S.pacts.push(o); delete S.env[o]; news(`${nm(o)} ilə hərbi ittifaq bağlandı`, 1); }
   function pact(o) {
     if (S.pacts.includes(o)) { S.pacts = S.pacts.filter(x => x !== o); T(o).rel = Math.min(T(o).rel, -10); return ''; }
-    const x = pactInfo(o); if (x.no) return x.no; if (!pay(x.cost)) return NO; ally(o, x.need); return '';
+    const x = pactInfo(o); if (x.no) return x.no; if (S.m.cash < x.cost) return NO; const r = refuse(o); if (r) { news(r, 1); return x.cost ? r + '. Pulunuz sizdə qaldı' : r; } if (!pay(x.cost)) return NO; ally(o, x.need); return '';
   }
   /* pulsuz yol: elçi göndər, bir neçə həftəyə ittifaq bağlanır. S.env = {ölkə: qalan həftə} */
   function envoy(o) { const x = pactInfo(o); if (x.no) return x.no; if (S.env[o]) return `Elçi yoldadır, ${S.env[o]} həftə qalıb`; if (Object.keys(S.env).length >= 3) return 'Eyni vaxtda 3 elçi göndərmək olar: birinin qayıtmasını gözləyin'; S.env[o] = x.w; return ''; }
-  function envoys() { for (const k of Object.keys(S.env)) { const o = +k; if (!T(o).alive || S.pacts.includes(o)) { delete S.env[k]; continue; } if (--S.env[k] > 0) continue; delete S.env[k]; const x = pactInfo(o); if (x.no) news(`${nm(o)}: elçi əliboş qayıtdı. ${x.no}`, 1); else ally(o, x.need); } }
+  function envoys() { for (const k of Object.keys(S.env)) { const o = +k; if (!T(o).alive || S.pacts.includes(o)) { delete S.env[k]; continue; } if (--S.env[k] > 0) continue; delete S.env[k]; const x = pactInfo(o); if (x.no) news(`${nm(o)}: elçi əliboş qayıtdı. ${x.no}`, 1); else { const r = refuse(o); r ? news(r, 1) : ally(o, x.need); } } }
   /* xərac: S.vas = [{o, r: hərbi büdcəsinin payı, l: sədaqət 0–100}] */
   const vas = o => S.vas.find(v => v.o === o && T(o).alive), RATE = [.2, .4, .6];
   const vasPay = v => T(v.o).alive ? SC.pol[v.o].val * Math.min(1.5, pcount(v.o) / SC.pol[v.o].pr.length) * v.r / 52 : 0;

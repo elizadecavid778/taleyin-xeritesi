@@ -1,5 +1,5 @@
 // Oyun internetsiz də açılsın: əvvəl şəbəkə (yeniləmə dərhal gəlir), alınmasa yaddaş
-const C = 'taley-4', F = ['./', 'index.html', 'style.css', 'config.js', 'app.js', 'data.js', 'en.js', 'engine.js', 'sound.js', 'battle.js', 'net.js', 'ui.js', 'fight.js', 'city.js', 'live.js', 'towns.json', 'world.json', 'eras.json', 'manifest.webmanifest', 'icons/icon-192.png'];
+const C = 'taley-5', F = ['./', 'index.html', 'style.css', 'config.js', 'app.js', 'data.js', 'en.js', 'engine.js', 'sound.js', 'battle.js', 'net.js', 'ui.js', 'fight.js', 'city.js', 'live.js', 'peer.js', 'towns.json', 'world.json', 'eras.json', 'manifest.webmanifest', 'icons/icon-192.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(F))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('taley-') && x !== C).map(x => caches.delete(x)))).then(() => clients.claim())));
 self.addEventListener('fetch', e => {
