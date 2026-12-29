@@ -2176,7 +2176,18 @@
 "Burada hələlik kompüter rəqibləri var. Dostunuzla oynamaq üçün aşağıda otaq açın.": "For now there are computer rivals here. To play with a friend, open a room below.",
 "Bütün oyunçular bir dünyadadır.": "All players share one world.",
 "{0}Başlanğıc yeriniz təsadüfi seçilir. Bir vilayəti bitirib qonşusuna keçirsiniz.": "{0}Your starting place is random. Finish a province, then move to the next one.",
-"Bütün oyunçular bir dünyadadır. ": "All players share one world. "
+"Bütün oyunçular bir dünyadadır. ": "All players share one world. ",
+"Otaq kodu": "Room code",
+"Otaq {0}": "Room {0}",
+"Dostunuz «Canlı oyun» bölməsində bu kodu yazıb «Qoşul» basır və ya linki açır. Siz oyunda olmayanda burada heç nə artmır və sizə hücum edilmir.": "Your friend types this code in «Live game» and presses «Join», or opens the link. While you are away nothing grows here and nobody can attack you.",
+"Kod kopyalandı, dostunuza göndərin": "Code copied, send it to your friend",
+"Bu kodla otağınız var": "You already have a room with this code",
+"Əvvəl dostunuzun kodunu yazın": "Type your friend's code first",
+"Məsələn: DOST2026": "For example: DOST2026",
+"Otaq açmaq:": "To open a room:",
+"kodu özünüz yazın və ya boş saxlayın, oyun kod verəcək.": "type your own code or leave it empty and the game gives you one.",
+"Qoşulmaq:": "To join:",
+"dostunuzun kodunu yazın.": "type your friend's code."
 },
 "names": {
 "ABŞ": "USA",
