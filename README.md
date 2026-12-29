@@ -23,4 +23,4 @@ Bunun üçün pulsuz Firebase layihəsi lazımdır:
 
 ## Mənbələr
 
-Natural Earth (vilayətlər), Historical Basemaps (tarixi sərhədlər, GPL-3.0), Our World in Data, Dünya Bankı, SIPRI. Lisenziya: GPL-3.0.
+Natural Earth (vilayətlər), GeoNames (qəsəbə adları, CC BY 4.0), Historical Basemaps (tarixi sərhədlər, GPL-3.0), Our World in Data, Dünya Bankı, SIPRI. Lisenziya: GPL-3.0.

@@ -1,7 +1,7 @@
 // ingilis versiyası üçün mətnlərin çıxarılması və yerinə qoyulması. node --expose-internals tools/lang.mjs list|build
 import {createRequire} from 'node:module';import {readFileSync as rd,writeFileSync as wr,mkdirSync,existsSync} from 'node:fs';
 const req=createRequire(import.meta.url),acorn=req('internal/deps/acorn/acorn/dist/acorn');
-export const FILES=['data.js','engine.js','sound.js','battle.js','net.js','ui.js','fight.js','city.js','app.js'];
+export const FILES=['data.js','engine.js','sound.js','battle.js','net.js','ui.js','fight.js','city.js','live.js','app.js'];
 const AZ=/[əğışçöüƏĞİŞÇÖÜ]/;
 function walk(n,f,p){if(!n||typeof n.type!=='string')return;f(n,p);for(const k in n){const v=n[k];if(Array.isArray(v))v.forEach(x=>x&&walk(x,f,n));else if(v&&typeof v.type==='string')walk(v,f,n)}}
 // mətnin hissələri: teqlər və atributlar ayrılır, ${} yerinə {0},{1} qalır
