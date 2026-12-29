@@ -1,7 +1,7 @@
 // Xəritə, ölkə ekranları və yaddaş
 const E = Engine, $ = i => document.getElementById(i), KEY = 'taley-2';
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-const nf = (x, d = 0) => (x || 0).toLocaleString('de', { maximumFractionDigits: d });
+const nfC = [], nf = (x, d = 0) => (nfC[d] ??= new Intl.NumberFormat('de', { maximumFractionDigits: d })).format(x || 0);
 const num = x => { const a = Math.abs(x); return a >= 1e9 ? nf(x / 1e9, 2) + ' mlrd' : a >= 1e6 ? nf(x / 1e6, 1) + ' mln' : a >= 1e4 ? nf(x / 1e3, a < 1e5 ? 1 : 0) + ' min' : nf(Math.round(x)); };
 const usd = m => { const a = Math.abs(m), s = m < 0 ? '−$' : '$'; return a < 1e-6 ? '$0' : s + (a >= 1e6 ? nf(a / 1e6, 2) + ' trln' : a >= 1e3 ? nf(a / 1e3, 1) + ' mlrd' : a >= 1 ? nf(a, a < 10 ? 1 : 0) + ' mln' : nf(a * 1e3, a < .01 ? 1 : 0) + ' min'); };
 const pw = x => x >= 10 ? nf(x) : nf(x, 1);
@@ -27,18 +27,18 @@ const F = { a0: 18, a1: 35, reg: -1, vol: 1, wk: 8, n: 0 }; let how = 'make', pv
 const tname = (k, y) => k === 'inf' ? infName(y) : TYPES[k].name;
 
 /* ---------- xəritə ---------- */
-const map = $('map'), over = $('over'), cx = map.getContext('2d'), ox = over.getContext('2d'), st = $('stage');
-const W = 2000, view = { x: 1270, y: 420, k: 1 }; let shp = [], arcs = [], arcO = [], bpath = null, labels = [], vw = 0, vh = 0, dpr = 1;
+const map = $('map'), over = $('over'), mapX = map.getContext('2d'), buf = document.createElement('canvas'), cx = buf.getContext('2d'), ox = over.getContext('2d'), st = $('stage');
+const W = 2000, view = { x: 1270, y: 420, k: 1 }; let shp = [], arcs = [], arcL = [], arcO = [], bpath = null, bpathL = null, coast = null, coastL = null, labels = [], vw = 0, vh = 0, dpr = 1;
 const X = lon => (lon + 180) / 360 * W, Y = lat => { const r = Math.PI / 180 * clamp(lat, -58, 84); return 560 - 1.25 * Math.log(Math.tan(Math.PI / 4 + .4 * r)) * W / 6.2832; };
 function buildMap(w) {
   const t = w.topo, { scale: [sx, sy], translate: [tx, ty] } = t.transform;
   arcs = t.arcs.map(a => { let x = 0, y = 0; return a.map(p => { x += p[0]; y += p[1]; return [X(x * sx + tx), Y(y * sy + ty)]; }); });
-  arcO = arcs.map(() => []);
+  arcO = arcs.map(() => []); arcL = arcs.map(a => { if (a.length < 9) return a; const r = [a[0]]; for (let i = 1; i < a.length - 1; i++) { const q = r[r.length - 1]; if (Math.abs(a[i][0] - q[0]) + Math.abs(a[i][1] - q[1]) > .4) r.push(a[i]); } r.push(a[a.length - 1]); return r.length < 4 ? a : r; }); // uzaqdan baxanda sadə xətlər
   shp = t.objects.p.geometries.map((g, i) => {
-    const path = new Path2D(), b = [1e9, 1e9, -1e9, -1e9], p = w.prov[i], c = [X(p[2]), Y(p[3])];
-    for (const poly of !g.type ? [] : g.type === 'Polygon' ? [g.arcs] : g.arcs) for (const ring of poly) { let f = 1; for (const a of ring) { const k = a < 0 ? ~a : a; if (!arcO[k].includes(i)) arcO[k].push(i); for (const [x, y] of a < 0 ? arcs[k].slice().reverse() : arcs[k]) { f ? path.moveTo(x, y) : path.lineTo(x, y); f = 0; b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); } } path.closePath(); }
-    if (!g.type) { path.arc(c[0], c[1], .7, 0, 7); b[0] = c[0] - .7; b[1] = c[1] - .7; b[2] = c[0] + .7; b[3] = c[1] + .7; }
-    return { path, b, c, dot: !g.type, ar: p[4] };
+    const path = new Path2D(), low = new Path2D(), b = [1e9, 1e9, -1e9, -1e9], p = w.prov[i], c = [X(p[2]), Y(p[3])];
+    for (const poly of !g.type ? [] : g.type === 'Polygon' ? [g.arcs] : g.arcs) for (const ring of poly) { let f = 1; for (const a of ring) { const k = a < 0 ? ~a : a; if (!arcO[k].includes(i)) arcO[k].push(i); for (const [x, y] of a < 0 ? arcs[k].slice().reverse() : arcs[k]) { f ? path.moveTo(x, y) : path.lineTo(x, y); f = 0; b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); } } path.closePath(); f = 1; for (const a of ring) { const k = a < 0 ? ~a : a; for (const [x, y] of a < 0 ? arcL[k].slice().reverse() : arcL[k]) { f ? low.moveTo(x, y) : low.lineTo(x, y); f = 0; } } low.closePath(); }
+    if (!g.type) { path.arc(c[0], c[1], .7, 0, 7); low.arc(c[0], c[1], .7, 0, 7); b[0] = c[0] - .7; b[1] = c[1] - .7; b[2] = c[0] + .7; b[3] = c[1] + .7; }
+    return { path, low, b, c, dot: !g.type, ar: p[4] };
   });
 }
 const own = i => S ? S.own[i] : E.scenario(NY).own[i];
@@ -65,7 +65,8 @@ function color(o) {
   return LAND[(o * 7 + (o >> 3)) % 12];
 }
 function rebuild() { // sərhəd xətti və ad yerləri
-  ownDirty = false; bpath = new Path2D(); arcs.forEach((a, k) => { const o = arcO[k]; if (!o.length || (o.length > 1 && own(o[0]) === own(o[1]))) return; a.forEach(([x, y], i) => i ? bpath.lineTo(x, y) : bpath.moveTo(x, y)); });
+  ownDirty = false; const line = (P, a) => a.forEach(([x, y], i) => i ? P.lineTo(x, y) : P.moveTo(x, y)); if (!coast) { coast = new Path2D(); coastL = new Path2D(); arcO.forEach((o, k) => { if (o.length === 1) { line(coast, arcs[k]); line(coastL, arcL[k]); } }); }
+  bpath = new Path2D(); bpathL = new Path2D(); const oo = S ? S.own : E.scenario(NY).own; arcO.forEach((o, k) => { if (!o.length || (o.length > 1 && oo[o[0]] === oo[o[1]])) return; line(bpath, arcs[k]); line(bpathL, arcL[k]); });
   const seen = new Uint8Array(shp.length), best = {}, PR = i => E.P(i);
   for (let i = 0; i < shp.length; i++) if (!seen[i]) { const o = own(i), q = [i]; seen[i] = 1; let A = 0, sx = 0, sy = 0; for (let h = 0; h < q.length; h++) { const p = q[h], a = shp[p].ar; A += a; sx += shp[p].c[0] * a; sy += shp[p].c[1] * a; for (const j of PR(p)[8]) if (!seen[j] && own(j) === o) { seen[j] = 1; q.push(j); } } if (!best[o] || A > best[o].A) { const mx = sx / A, my = sy / A, n = q.reduce((m, p) => Math.hypot(shp[p].c[0] - mx, shp[p].c[1] - my) < Math.hypot(shp[m].c[0] - mx, shp[m].c[1] - my) ? p : m); best[o] = { A, x: (mx + shp[n].c[0] * 2) / 3, y: (my + shp[n].c[1] * 2) / 3, o: +o }; } }
   labels = Object.values(best).sort((a, b) => b.A - a.A);
@@ -77,20 +78,35 @@ function focus(o) { // ölkənin əsas hissəsinə
   view.x = (b[0] + b[2]) / 2; view.y = (b[1] + b[3]) / 2; view.k = clamp(Math.min(vw / (b[2] - b[0]), vh / (b[3] - b[1])) * .5, 1, 15); fit(); dirty = true;
 }
 const SX = x => (x - view.x) * view.k + vw / 2, SY = y => (y - view.y) * view.k + vh / 2;
+/* xəritə ekrandan bir az böyük yaddaş şəklinə çəkilir. Sürüşdürəndə və böyüdəndə hazır şəkil tərpənir, barmaq dayananda dəqiq çəkilir */
+const MG = 1.3; let bv = null, mvAt = -1e9, mov = false, ptAt = 0, sig0 = '';
+const moved = () => { mov = true; mvAt = performance.now(); };
+const covers = () => { if (!bv || bv.vw !== vw || bv.vh !== vh) return false; const x = vw / 2 / view.k, y = vh / 2 / view.k, X2 = bv.w / 2 / bv.k, Y2 = bv.h / 2 / bv.k; return Math.abs(view.x - bv.x) + x <= X2 + .01 && Math.abs(view.y - bv.y) + y <= Y2 + .01; };
+function blit() { if (!bv) return; const s = view.k / bv.k, x = ((bv.x - view.x) * view.k + vw / 2 - bv.w * s / 2) * dpr, y = ((bv.y - view.y) * view.k + vh / 2 - bv.h * s / 2) * dpr; mapX.setTransform(1, 0, 0, 1, 0, 0); if (!covers()) { mapX.fillStyle = '#3b4c53'; mapX.fillRect(0, 0, map.width, map.height); } if (s === 1) mapX.drawImage(buf, Math.round(x), Math.round(y)); else mapX.drawImage(buf, x, y, buf.width * s, buf.height * s); }
 function drawMap() {
-  if (!vw || !ready) return; if (ownDirty) rebuild();
-  cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = '#3b4c53'; cx.fillRect(0, 0, map.width, map.height);
+  if (!vw || !ready) return; const a = vw, b = vh, w = Math.ceil(vw * MG * dpr), h = Math.ceil(vh * MG * dpr); if (buf.width !== w || buf.height !== h) { buf.width = w; buf.height = h; } vw = w / dpr; vh = h / dpr; try { paint(); } finally { bv = { x: view.x, y: view.y, k: view.k, w: vw, h: vh, vw: a, vh: b }; vw = a; vh = b; } ptAt = performance.now(); mov = false; if (S) sig0 = mapSig(); blit();
+}
+function mapStep(t) { // hər kadrda: yalnız lazım olanda çək
+  const g = performance.now() - mvAt < 170; if (g && bv && (covers() || performance.now() - ptAt < 260)) { if (mov) { mov = false; blit(); } return; }
+  if (!g && !dirty && bv && !mov && bv.k === view.k && covers()) return; if (dirty || !bv || bv.k !== view.k || !covers()) { dirty = false; drawMap(); } else if (mov) { mov = false; blit(); }
+}
+// xəritədə görünən hər şeyin imzası: həftə keçəndə dəyişməyibsə, xəritə yenidən çəkilmir
+const mapSig = () => labels.map(l => color(l.o)).join('') + '|' + Object.keys(S.hits || {}).filter(p => hitOn(p)).map(p => p + ':' + S.hits[p].n).join() + '|' + JSON.stringify([S.site, S.sn, S.nm, S.tw && E.twnInfo()?.n]) + (view.k > 7 || safOn() ? S.week : '');
+function paint() {
+  if (ownDirty) rebuild(); const lo = view.k < 2.6, PT = lo ? 'low' : 'path', BP = lo ? bpathL : bpath;
+  cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = '#3b4c53'; cx.fillRect(0, 0, buf.width, buf.height);
   const k = view.k * dpr; cx.setTransform(k, 0, 0, k, (vw / 2 - view.x * view.k) * dpr, (vh / 2 - view.y * view.k) * dpr); cx.lineJoin = 'round';
-  cx.strokeStyle = '#56686d'; cx.lineWidth = 7 / view.k; cx.stroke(bpath);
+  cx.strokeStyle = '#56686d'; cx.lineWidth = 7 / view.k; cx.stroke(lo ? coastL : coast);
   const vis = []; shp.forEach((s, i) => { if (SX(s.b[2]) > 0 && SX(s.b[0]) < vw && SY(s.b[3]) > 0 && SY(s.b[1]) < vh) vis.push(i); });
-  const cc = {}; for (const i of vis) { const o = own(i); cx.fillStyle = cc[o] ??= color(o); cx.fill(shp[i].path); }
+  const cc = {}; for (const i of vis) { const o = own(i); cx.fillStyle = cc[o] ??= color(o); cx.fill(shp[i][PT]); }
   if (safOn()) for (const i of vis) if (own(i) === S.me) { cx.fillStyle = safC(E.safety(i).v); cx.fill(shp[i].path); }
   if (S && !safOn()) for (const i of vis) if (hitOn(i)) craters(i); // uzaqdan vurulan yerlər
-  if (!S && mode && regP >= 0 && tab === 'new') { cx.fillStyle = '#ffd97a'; cx.fill(shp[regP].path); }
+  if (!S && mode && regP >= 0 && tab === 'new') { if (mode === 2) twnDraw(regP, [twS], '#f3e3b4', '#ffb21e'); else { cx.fillStyle = '#ffd97a'; cx.fill(shp[regP].path); } }
+  { const w = S && !safOn() && E.twnInfo(); if (w) twnDraw(w.p, w.ix, color(E.SC.pol[S.me].par ?? S.me), '#d8392b'); } // qəsəbə: rayonun yalnız sizdə olan hissəsi qırmızıdır
   if (view.k > 3) { cx.strokeStyle = '#5d4d2b55'; cx.lineWidth = .8 / view.k; for (const i of vis) cx.stroke(shp[i].path); }
   const front = i => S && (own(i) === S.me || E.warWith(own(i), S.me)); // öz və düşmən vilayətləri həmişə parça-parça görünür
-  if (S && view.k > 1.3) { cx.lineWidth = (view.k > 3 ? 1.4 : .8) / view.k; for (const i of vis) if (front(i)) { cx.strokeStyle = own(i) === S.me ? '#6d130c' : '#aeb6bd'; cx.stroke(shp[i].path); } }
-  cx.strokeStyle = '#4a3b1e'; cx.lineWidth = (view.k > 3 ? 1.8 : .9) / view.k; cx.stroke(bpath);
+  if (S && view.k > 1.3) { cx.lineWidth = (view.k > 3 ? 1.4 : .8) / view.k; for (const i of vis) if (front(i)) { cx.strokeStyle = own(i) === S.me ? '#6d130c' : '#aeb6bd'; cx.stroke(shp[i][PT]); } }
+  cx.strokeStyle = '#4a3b1e'; cx.lineWidth = (view.k > 3 ? 1.8 : .9) / view.k; cx.stroke(BP);
   if (S && E.myWars().length) { cx.strokeStyle = '#ffd98a'; cx.lineWidth = 2 / view.k; cx.setLineDash([6 / view.k, 4 / view.k]); for (const i of vis) if (E.warWith(own(i), S.me) && E.P(i)[8].some(j => own(j) === S.me)) cx.stroke(shp[i].path); cx.setLineDash([]); }
   if (sel >= 0) {
     cx.strokeStyle = '#fff'; cx.lineWidth = 3 / view.k;
@@ -105,6 +121,13 @@ function drawMap() {
   if (S && view.k > 5) for (const i of vis) if (own(i) === S.me && S.site[i]) { const s = shp[i], X = SX((s.b[0] + s.b[2]) / 2), K = Object.keys(S.site[i]), Y = SY((s.b[1] + s.b[3]) / 2) - 19; if ((s.b[2] - s.b[0]) * view.k < 34) continue; K.forEach((k, n) => siteIcon(cx, k, X + (n - (K.length - 1) / 2) * 15, Y)); }
   if (S && view.k > 7) for (const i of vis) if (own(i) !== S.me && E.warWith(own(i), S.me)) { const s = shp[i]; if ((s.b[2] - s.b[0]) * view.k > 46 && (s.b[3] - s.b[1]) * view.k > 40) put(num(E.garrisonOf(i).men), SX((s.b[0] + s.b[2]) / 2), SY((s.b[1] + s.b[3]) / 2) + 17, 14, color(own(i)), 200); } // düşmən qarnizonları
 }
+/* rayonun içi: 5 qəsəbə. 0 mərkəz, 1 şimal, 2 cənub, 3 şərq, 4 qərb; hər nöqtəyə yaxın yer onun sahəsidir */
+const twC = {}; function twnCells(p) {
+  if (twC[p]) return twC[p]; const [x0, y0, x1, y1] = shp[p].b, L = crPts(p).map(q => [q[0], q[1]]), mx = (x0 + x1) / 2, my = (y0 + y1) / 2, w = (x1 - x0) / 3, h = (y1 - y0) / 3, C = [], pick = (x, y) => { let b = null, d = 1e9; for (const q of L) if (!C.includes(q)) { const e = Math.hypot(q[0] - x, q[1] - y); if (e < d) { d = e; b = q; } } C.push(b || [x, y]); };
+  pick(mx, my); pick(mx, my - h); pick(mx, my + h); pick(mx + w, my); pick(mx - w, my);
+  return twC[p] = C.map((c, i) => { let P = [[x0 - 1, y0 - 1], [x1 + 1, y0 - 1], [x1 + 1, y1 + 1], [x0 - 1, y1 + 1]]; C.forEach((d, j) => { if (j === i) return; const a = d[0] - c[0], b = d[1] - c[1], k = (d[0] ** 2 + d[1] ** 2 - c[0] ** 2 - c[1] ** 2) / 2, f = q => a * q[0] + b * q[1] - k, R = []; P.forEach((q, n) => { const z = P[(n + 1) % P.length], u = f(q), v = f(z); if (u <= 0) R.push(q); if (u * v < 0) { const t = u / (u - v); R.push([q[0] + (z[0] - q[0]) * t, q[1] + (z[1] - q[1]) * t]); } }); P = R; }); return P; });
+}
+function twnDraw(p, own, bg, fg) { cx.save(); cx.fillStyle = bg; cx.fill(shp[p].path); cx.clip(shp[p].path); twnCells(p).forEach((P, i) => { if (P.length < 3) return; cx.beginPath(); P.forEach((q, n) => n ? cx.lineTo(q[0], q[1]) : cx.moveTo(q[0], q[1])); cx.closePath(); if (own.includes(i)) { cx.fillStyle = fg; cx.fill(); } cx.strokeStyle = '#4a3b1e90'; cx.lineWidth = .9 / view.k; cx.stroke(); }); cx.restore(); }
 function siteIcon(c, k, x, y) { // xəritədə tikili nişanları
   c.save(); c.translate(x, y); c.fillStyle = '#1c1a16'; c.fillRect(-7, -7, 14, 14); c.fillStyle = '#ffe2a0'; c.strokeStyle = '#ffe2a0'; c.lineWidth = 1.6; c.beginPath();
   if (k === 'baz') { c.moveTo(-5, -1); c.lineTo(0, -5); c.lineTo(5, -1); c.fill(); c.fillRect(-4, 0, 2, 5); c.fillRect(2, 0, 2, 5); } else if (k === 'far') { for (const q of [-3, 0, 3]) { c.moveTo(q, 5); c.lineTo(q, -4); } c.moveTo(-5, 1); c.lineTo(5, 1); c.stroke(); } else if (k === 'med') { c.moveTo(-5, 5); c.lineTo(0, -5); c.lineTo(5, 5); c.fill(); } else if (k === 'zav') { c.fillRect(-5, 0, 10, 5); c.fillRect(-4, -5, 2.5, 5); c.fillRect(1, -3, 2.5, 3); } else if (k === 'lim') { c.arc(0, 0, 4.5, 0, 3.14); c.moveTo(0, -5); c.lineTo(0, 5); c.stroke(); } else { c.fillRect(-5, -1, 3, 6); c.fillRect(-1.5, -5, 3, 10); c.fillRect(2, 0, 3, 5); }
@@ -165,10 +188,10 @@ function drawOver(t) {
 }
 { const pts = new Map(); let mv = 0, pinch = 0;
   map.addEventListener('pointerdown', e => { map.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 1) mv = 0; });
-  map.addEventListener('pointermove', e => { const p = pts.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; pts.set(e.pointerId, [e.clientX, e.clientY]); mv += Math.abs(dx) + Math.abs(dy); if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom(d / pinch, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); pinch = d; } else { view.x -= dx / view.k; view.y -= dy / view.k; fit(); dirty = true; } });
+  map.addEventListener('pointermove', e => { const p = pts.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; pts.set(e.pointerId, [e.clientX, e.clientY]); mv += Math.abs(dx) + Math.abs(dy); if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom(d / pinch, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); pinch = d; } else { view.x -= dx / view.k; view.y -= dy / view.k; fit(); moved(); } });
   const up = e => { const h = pts.delete(e.pointerId); pinch = 0; if (h && e.type === 'pointerup' && mv < (e.pointerType === 'mouse' ? 8 : 16)) tap(e); if (pts.size) mv = 99; }; map.addEventListener('pointerup', up); map.addEventListener('pointercancel', up);
   map.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-e.deltaY / 500), e.clientX, e.clientY); }, { passive: false }); }
-function zoom(f, px, py) { const r = st.getBoundingClientRect(), x = (px ?? r.left + vw / 2) - r.left - vw / 2, y = (py ?? r.top + vh / 2) - r.top - vh / 2, k = view.k; view.k *= f; fit(); view.x += x / k - x / view.k; view.y += y / k - y / view.k; fit(); dirty = true; }
+function zoom(f, px, py) { const r = st.getBoundingClientRect(), x = (px ?? r.left + vw / 2) - r.left - vw / 2, y = (py ?? r.top + vh / 2) - r.top - vh / 2, k = view.k; view.k *= f; fit(); view.x += x / k - x / view.k; view.y += y / k - y / view.k; fit(); moved(); }
 // böyük xəritə: telefonda panel gizlənir. Açıq bölməyə təkrar toxunanda da işləyir
 $('zoom').insertAdjacentHTML('beforeend', '<button data-a="big" id="zbig" aria-pressed="false" aria-label="Xəritəni böyüt və ya kiçilt">⤢</button>');
 const setBig = v => { document.body.classList.toggle('big', v); $('zbig').textContent = v ? '⤡' : '⤢'; $('zbig').setAttribute('aria-pressed', v); };
@@ -291,6 +314,8 @@ function wdD(o) {
 }
 // verdiyiniz xəracı ləğv etmək: pulla, güclə və ya müharibə ilə
 const lordB = () => btn('lst', 'Xəracı ləğv et', '', 'go');
+// qəsəbə ilə başlayanda: rayonun qalan qəsəbələrini birləşdirmək
+const twnT = () => { const x = E.twnInfo(); return x ? `<div class="buy" id="twn"><h3>${esc(E.P(x.p)[0])} rayonunun ${x.n}/5 qəsəbəsi sizindir</h3><div class="bar"><i style="width:${x.n * 20}%"></i></div><small>Sizdə: ${x.have.map(esc).join(', ')}. Qoşun və pulla qonşu qəsəbəni birləşdirin, ya da gözləyin: qəsəbələr vaxtla özləri də qoşulur. Hər qəsəbə gəliri və əhalini artırır.</small>${btn('twt', `Birləşdir: ${esc(x.next)}, ${usd(x.cost)}`, '', 'go', x.no)}${x.no ? `<small>${x.no}.</small>` : ''}</div>` : ''; };
 const lordT = () => S.lord ? `<div class="buy" id="lrd"><h3>${esc(E.nm(S.lord.o))} ölkəsinə xərac verirsiniz</h3><small>Həftədə ${usd(E.budget().lp)}. İstədiyiniz vaxt ləğv edə bilərsiniz.</small>${lordB()}</div>` : '';
 function lordD() {
   if (!S.lord) return; if (spd) spd0 = spd; spd = 0; const o = S.lord.o, n = esc(E.nm(o)), free = E.lordFree(), c = E.lordCost(), [t, k] = odds(E.power(S.me) / Math.max(.01, E.power(o)));
@@ -428,7 +453,7 @@ function sellersT() { // xaricdən alış: kimdən
   if (!L.length) return '<p>Hazırda sizə texnika satan ölkə yoxdur. Yardım göndərib münasibəti düzəldin və ya özünüz istehsal edin.</p>';
   return `<label class="f">Kimdən alırsınız?<select id="slr"><option value="-1">Ən ucuz satıcı</option>${L.map(o => `<option value="${o}" ${o === sel1 ? 'selected' : ''}>${esc(E.nm(o))}${E.allied(o, S.me) ? ', müttəfiq' : ''} (münasibət ${nf(S.p[o].rel)}, ${c[o].w} həftə)</option>`).join('')}</select></label><small>Münasibət yaxşı olanda qiymət düşür. Müharibədə olduğunuz ölkə sizə silah satmır.</small>${sel1 >= 0 ? `<div class="row">${btn('aid', `Yardım göndər, ${usd(E.aidCost(sel1))}`, sel1, '', S.m.cash < E.aidCost(sel1))}</div>` : ''}`;
 }
-const sname = s => s.nm || E.scenario(s.y, s.reg).pol[s.me].name; let mode = 0, regP = -1; // mode: 0 ölkə, 1 rayon, 2 qəsəbə
+const sname = s => s.nm || E.scenario(s.y, s.reg).pol[s.me].name; let mode = 0, regP = -1, twS = 0; const regA = () => mode === 2 ? { p: regP, t: 1, s: twS } : { p: regP, t: 0 }; // mode: 0 ölkə, 1 rayon, 2 qəsəbə
 const lostT = () => { const o = S.reg ? E.scenario(S.y).own[S.reg.p] : S.me, L = E.scenario(S.y).pol[o].pr.map(p => [p, E.P(p)[0]]).sort((a, b) => a[1].localeCompare(b[1], 'az')); return `<div class="buy"><h3>Bir yerdən yenidən qalxın</h3><p>Dünya olduğu kimi qalır. Vətəninizin bir rayonu və ya qəsəbəsi ilə başlayıb torpaqları geri alın.</p><label class="f">Haradan<select id="rbp">${L.map(([p, n]) => `<option value="${p}">${esc(n)} (${num(E.SC.pp[p])} nəfər)</option>`).join('')}</select></label><div class="row">${btn('reborn', 'Rayonla davam et', 0, 'go gr')}${btn('reborn', 'Qəsəbə ilə (çətin)', 1, 'gr')}</div></div>`; };
 /* ---------- hesab, quraşdırma, köçürmə ---------- */
 const regOpts = mine => { // yeni tutulanlar ayrıca qrupda, hər birinin yanında uyğun adam sayı
@@ -452,7 +477,7 @@ async function xIn(t, one) { // kod kənardan gəlir: yalnız gözlənilən form
 }
 const V = {
   new() {
-    const sc = E.scenario(NY), l = sc.pol.map((q, i) => [i, E.scPower(sc, i)]).sort((a, b) => b[1] - a[1]), q = sc.pol[pick] || sc.pol[0], r = l.findIndex(x => x[0] === pick) + 1, e = k => q.est.includes(k) || mode ? ' (təxmin)' : ''; if (q.pr.length < 2) mode = 0; if (mode && !q.pr.includes(regP)) regP = q.pr.find(p => p !== q.cap) ?? q.pr[0]; const s1 = mode ? E.scenario(NY, { p: regP, t: mode - 1 }) : sc, i1 = mode ? s1.pol.length - 1 : pick, q1 = s1.pol[i1] || q;
+    const sc = E.scenario(NY), l = sc.pol.map((q, i) => [i, E.scPower(sc, i)]).sort((a, b) => b[1] - a[1]), q = sc.pol[pick] || sc.pol[0], r = l.findIndex(x => x[0] === pick) + 1, e = k => q.est.includes(k) || mode ? ' (təxmin)' : ''; if (q.pr.length < 2) mode = 0; if (mode && !q.pr.includes(regP)) regP = q.pr.find(p => p !== q.cap) ?? q.pr[0]; const s1 = mode ? E.scenario(NY, regA()) : sc, i1 = mode ? s1.pol.length - 1 : pick, q1 = s1.pol[i1] || q;
     return `${store.slots.length ? `<div><h2>Kampaniyalarım</h2>${store.slots.map(s => { const n = sname(s); return `<div class="item"><div><h3>${esc(n)}, ${ys(s.y)}</h3><small>${ys(s.y + Math.floor(s.week / 52))}-ci il, əyalət ${+s.el || 1}, ${s.own} vilayət, güc ${pw(s.pwr)}${s.over === 'lost' ? ', məğlub' : s.over === 'won' ? ', qalib' : ''}</small></div><div class="row">${s.over === 'lost' ? btn('rise', 'Rayonla davam', s.id, 'go') : btn('open', 'Davam', s.id, 'go')}${btn('del', 'Sil', s.id)}</div></div>`; }).join('')}</div>` : ''}
     ${accT()}
     <div id="newk"><h2>Yeni kampaniya</h2><p class="dim">Tarixi an seçin və ya ili özünüz yazın.</p></div>
@@ -461,15 +486,15 @@ const V = {
     <div class="chips">${[-323, 1200, 1400, 1492, 1650, 1783, 1914, 1919, 1938, 1960, 1994, 2026].map(y => btn('year', ys(y), y, y === NY ? 'on' : '')).join('')}</div>
     <small>${sc.mod ? 'Bugünkü sərhədlər və real statistika.' : `Xəritə: ${ys(sc.src)}-ci ilin sərhədləri${sc.src !== NY ? ' (mənbədə ən yaxın il)' : ''}. Köhnə dövrlərin rəqəmləri təxminidir.`}</small>
     ${elT()}
-    <div><h3>Nə ilə başlayırsınız?</h3><div class="row">${['Ölkə', 'Rayon', 'Qəsəbə'].map((t, i) => btn('mode', t, i, 'gr' + (mode === i ? ' on' : ''), i && q.pr.length < 2)).join('')}</div>${mode ? `<small>${mode === 1 ? 'Bir rayon müstəqil olur. Kiçik ordu ilə başlayıb qonşu vilayətləri tutursunuz.' : 'Ən çətin başlanğıc: rayonun üçdə biri ilə başlayırsınız, qəsəbəniz zamanla böyüyür.'} İlk 20 həftə heç kim sizə hücum etmir.</small>` : ''}</div>
-    ${mode ? `<label class="f">${esc(q.name)}: haradan başlayırsınız? Xəritədə də toxuna bilərsiniz<select id="rgp">${q.pr.map(p => [p, E.P(p)[0]]).sort((a, b) => a[1].localeCompare(b[1], 'az')).map(([p, n]) => `<option value="${p}" ${p === regP ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>` : ''}
-    <div><h2>${esc(q1.name)}</h2><p class="dim">${mode ? esc(q.name) + ' ərazisindədir' : `Gücünə görə ${r}-ci yer, ${q.pr.length} vilayət`}</p></div>${kv([['əhali', num(q1.pop)], ['ÜDM', usd(q1.gdp)], ['hərbçi' + e('m'), num(q1.mil)], ['illik hərbi xərc' + e('s'), usd(q1.val)]])}
+    <div><h3>Nə ilə başlayırsınız?</h3><div class="row">${['Ölkə', 'Rayon', 'Qəsəbə'].map((t, i) => btn('mode', t, i, 'gr' + (mode === i ? ' on' : ''), i && q.pr.length < 2)).join('')}</div>${mode ? `<small>${mode === 1 ? 'Bir rayon müstəqil olur. Kiçik ordu ilə başlayıb qonşu vilayətləri tutursunuz.' : 'Ən çətin başlanğıc: rayonun içində bir qəsəbə sizin olur. Əvvəl rayonu, sonra qəsəbəni seçin. Qonşu qəsəbələri birləşdirib rayonu tam tuta bilərsiniz.'} İlk 20 həftə heç kim sizə hücum etmir.</small>` : ''}</div>
+    ${mode ? `<label class="f">${esc(q.name)}: haradan başlayırsınız? Xəritədə də toxuna bilərsiniz<select id="rgp">${q.pr.map(p => [p, E.P(p)[0]]).sort((a, b) => a[1].localeCompare(b[1], 'az')).map(([p, n]) => `<option value="${p}" ${p === regP ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>${mode === 2 ? `<label class="f">${esc(E.P(regP)[0])} rayonunun hansı qəsəbəsi?<select id="tws">${E.towns(regP).map((n, i) => `<option value="${i}" ${i === twS ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>` : ''}` : ''}
+    <div><h2>${esc(q1.name)}</h2><p class="dim">${mode ? (mode === 2 ? esc(E.P(regP)[0]) + ' rayonunda, ' : '') + esc(q.name) + ' ərazisindədir' : `Gücünə görə ${r}-ci yer, ${q.pr.length} vilayət`}</p></div>${kv([['əhali', num(q1.pop)], ['ÜDM', usd(q1.gdp)], ['hərbçi' + e('m'), num(q1.mil)], ['illik hərbi xərc' + e('s'), usd(q1.val)]])}
     ${mode ? `<label class="f">Yeni dövlətinizin adı (istəsəniz)<input type="text" id="dn0" maxlength="24" value="${esc(dn0)}" placeholder="${esc(q1.name)}" autocomplete="off"></label>` : ''}${btn('begin', `${esc(q1.name)} ilə başla`, '', 'go')}<div><h3>Ordusu</h3>${armyT(E.army(i1, s1))}<small>Texnika sayı hərbi xərcə görə hesablanıb, dəqiq siyahı deyil.</small></div><label class="f" for="q">Xəritədə toxunun və ya axtarın<input id="q" type="search" value="${esc(query)}" placeholder="Məsələn: ${NY > 1500 && NY < 1730 ? 'Səfəvilər' : 'Azərbaycan'}"></label><div class="list" id="ql">${plist(sc, l)}</div>
     <small>Mənbələr: Natural Earth (vilayətlər), Historical Basemaps (tarixi sərhədlər, GPL-3.0), Our World in Data, Dünya Bankı, SIPRI. Vilayətlər bugünkü bölgüyə əsaslanır, bəziləri birləşdirilib.</small>`;
   },
   me() {
     const m = S.m, b = E.budget(), x = E.box();
-    const pg = E.grow(), pn = E.popOf(S.me); return `<div class="item" id="dnt"><div><h3>${esc(E.nm(S.me))}</h3><small>Dövlətinizin adı xəritədə və xəbərlərdə görünür</small></div>${btn('dnm', 'Adı dəyiş')}</div><div class="buy" id="ctin"><div class="item"><div><h3>Paytaxt: ${esc(S.city?.[E.capOf(S.me)]?.nm || E.P(E.capOf(S.me))[0])}</h3><small>Şəhərə girin: bina tikin, yüksəldin, bəzəyin</small></div>${btn('ct', 'İçinə gir', E.capOf(S.me), 'go')}</div></div>${lordT()}${gvT()}${kv([['əhali', num(pn)], ['illik artım', nf(pg * 100, 1) + '%', pg < 0 ? 'bad' : 'good'], ['ildə yeni insan', (pg < 0 ? '−' : '+') + num(Math.abs(pn * pg))]])}<div><h2>Pul</h2>${tbl([['Hərbi büdcə', '+' + usd(b.tax)], [`${E.year() < 1850 ? 'Zəvvar və tacirlər' : 'Turizm'} (${num(b.tourists)} nəfər)`, '+' + usd(b.tur)], ['Ticarət müqavilələri', '+' + usd(b.trd)], ...(b.xr ? [['Xərac', '+' + usd(b.xr)]] : []), ['Tikililər', '+' + usd(b.site)], ['Texnikanın saxlanması', '−' + usd(b.up)], ['Maaşlar', '−' + usd(b.wage)], ...(b.lp ? [[`Verdiyiniz xərac (${esc(E.nm(S.lord.o))})`, '−' + usd(b.lp)]] : []), ...(b.int ? [['Kredit faizi', '−' + usd(b.int)]] : []), ['Həftəlik qalıq', `<span class="${b.net < 0 ? 'bad' : 'good'}">${usd(b.net)}</span>`]])}</div>
+    const pg = E.grow(), pn = E.popOf(S.me); return `<div class="item" id="dnt"><div><h3>${esc(E.nm(S.me))}</h3><small>Dövlətinizin adı xəritədə və xəbərlərdə görünür</small></div>${btn('dnm', 'Adı dəyiş')}</div><div class="buy" id="ctin"><div class="item"><div><h3>Paytaxt: ${esc(S.city?.[E.capOf(S.me)]?.nm || E.P(E.capOf(S.me))[0])}</h3><small>Şəhərə girin: bina tikin, yüksəldin, bəzəyin</small></div>${btn('ct', 'İçinə gir', E.capOf(S.me), 'go')}</div></div>${lordT()}${twnT()}${gvT()}${kv([['əhali', num(pn)], ['illik artım', nf(pg * 100, 1) + '%', pg < 0 ? 'bad' : 'good'], ['ildə yeni insan', (pg < 0 ? '−' : '+') + num(Math.abs(pn * pg))]])}<div><h2>Pul</h2>${tbl([['Hərbi büdcə', '+' + usd(b.tax)], [`${E.year() < 1850 ? 'Zəvvar və tacirlər' : 'Turizm'} (${num(b.tourists)} nəfər)`, '+' + usd(b.tur)], ['Ticarət müqavilələri', '+' + usd(b.trd)], ...(b.xr ? [['Xərac', '+' + usd(b.xr)]] : []), ['Tikililər', '+' + usd(b.site)], ['Texnikanın saxlanması', '−' + usd(b.up)], ['Maaşlar', '−' + usd(b.wage)], ...(b.lp ? [[`Verdiyiniz xərac (${esc(E.nm(S.lord.o))})`, '−' + usd(b.lp)]] : []), ...(b.int ? [['Kredit faizi', '−' + usd(b.int)]] : []), ['Həftəlik qalıq', `<span class="${b.net < 0 ? 'bad' : 'good'}">${usd(b.net)}</span>`]])}</div>
     <div><h3>Hərbi büdcə: ÜDM-in ${nf(m.share, 1)}%-i</h3><input type="range" id="share" min="0.5" max="35" step="0.5" value="${m.share}" aria-label="Hərbi büdcə"><small>Yüksək büdcə iqtisadi artımı və xalqın ruhunu azaldır. ÜDM: ${usd(b.G)}. Aqressivlik ${nf(S.agg)}/100 gəliri ${nf((1 - b.sanc) * 100)}% azaldır.</small></div>
     ${fundT()}
     <div><div class="item"><div><h3>${E.year() < 1850 ? 'Qonaq dəvəti' : 'Turist kampaniyası'}</h3><small>${m.ad ? `Davam edir, ${m.ad} həftə qalıb` : '12 həftə turizm gəliri +70%. Müharibə turistləri qaçırır'}</small></div>${btn('advert', usd(E.adCost()), '', '', m.ad || m.cash < E.adCost())}</div>
@@ -546,9 +571,10 @@ const elT = () => { const m = elMax(); elP = clamp(elP || m, 1, m); return `<div
 const ages = (a, b, v) => Array.from({ length: b - a + 1 }, (_, i) => `<option ${a + i === v ? 'selected' : ''}>${a + i}</option>`).join('');
 const plist = (sc, l) => { const q = query.toLocaleLowerCase('az'); return l.map((x, n) => [...x, n]).filter(x => q ? sc.pol[x[0]].name.toLocaleLowerCase('az').includes(q) : !sc.pol[x[0]].tribe).slice(0, q ? 25 : 14).map(x => `<button data-a="pick" data-v="${x[0]}"><span>${x[2] + 1}. ${esc(sc.pol[x[0]].name)}</span><b>${pw(x[1])}</b></button>`).join('') || '<p>Bu ildə belə dövlət yoxdur.</p>'; };
 const TABS = () => S ? [['me', 'Ölkə'], ['men', 'Əsgər'], ['eq', 'Texnika'], ['war', 'Müharibə'], ['world', 'Dünya'], ['fight', 'Döyüş']] : [['new', 'Kampaniya'], ['fight', 'Döyüş və onlayn']];
+let pnH = '';
 function render(force) {
   if (!ready) return; if (force === 1) setBig(false); head(); guide(); const p = $('panel'), a = document.activeElement; if (!force && busy) { owed = 1; return; } if (!force && a && p.contains(a) && /INPUT|SELECT/.test(a.tagName) && a.type !== 'range') return; owed = 0;
-  if (!S && tab !== 'fight') tab = 'new'; const y = p.scrollTop, id = a?.id, op = [...p.querySelectorAll('details[open]')].map(d => d.id); p.innerHTML = (pk && S ? `<div class="quest"><h3>Qoşun hara getsin?</h3><span>Xəritədə öz vilayətinizə toxunun.</span>${btn('mstop', 'Ləğv et')}</div>` : '') + V[tab](); for (const i of op) if (i && $(i)) $(i).open = true; p.scrollTop = force === 1 ? 0 : y; if (id && p.contains($(id))) $(id).focus({ preventScroll: true });
+  if (!S && tab !== 'fight') tab = 'new'; const y = p.scrollTop, id = a?.id, op = [...p.querySelectorAll('details[open]')].map(d => d.id); const H = (pk && S ? `<div class="quest"><h3>Qoşun hara getsin?</h3><span>Xəritədə öz vilayətinizə toxunun.</span>${btn('mstop', 'Ləğv et')}</div>` : '') + V[tab](); if (!force && H === pnH && p.firstChild) return; pnH = H; p.innerHTML = H; for (const i of op) if (i && $(i)) $(i).open = true; p.scrollTop = force === 1 ? 0 : y; if (id && p.contains($(id))) $(id).focus({ preventScroll: true });
   if (glow) glowOn(); const T = TABS(); $('tabs').style.gridTemplateColumns = `repeat(${T.length},1fr)`; $('tabs').innerHTML = T.map(([k, l]) => `<button data-a="tabp" data-v="${k}" aria-pressed="${tab === k}">${l}${k === 'war' && S && E.myWars().length ? ' •' : ''}</button>`).join('');
 }
 const autoStep = k => k === 'men' ? Math.max(10, Math.round(E.SC.pol[S.me].mil * .001 / 10) * 10) : Math.max(1, Math.round(E.SC.pol[S.me].val * .0015 / E.price(k)));
@@ -563,7 +589,7 @@ const act = {
   seep(v) { sel = +v; pv = 'prov'; tab = 'prov'; const s = shp[sel]; view.x = s.c[0]; view.y = s.c[1]; view.k = clamp(Math.min(vw / (s.b[2] - s.b[0]), vh / (s.b[3] - s.b[1])) * .22, 4, 15); fit(); dirty = true; render(1); },
   dnm() { dialog(`<h2>Dövlətin adı</h2><label class="f">Yeni ad (ən çoxu 24 hərf)<input type="text" id="dni" maxlength="24" value="${esc(S.nm || '')}" placeholder="${esc(E.nm(S.me))}" autocomplete="off"></label><div class="row">${btn('dns', 'Yadda saxla', '', 'go gr')}${S.nm ? btn('dnr', 'Əvvəlki ad', '', 'gr') : ''}${btn('close', 'Bağla', '', 'gr')}</div>`); $('dni').focus(); },
   dns() { const v = $('dni').value; if (!v.trim()) return toast('Ad yazın', 1); const e = E.rename(v); dirty = true; if (!e) closeD(); did(e, `Dövlətinizin adı: ${E.nm(S.me)}`); }, dnr() { E.rename(''); dirty = true; closeD(); did('', `Dövlətinizin adı: ${E.nm(S.me)}`); },
-  begin() { elP = clamp(elP, 1, elMax()); S = mode ? E.start(NY, pick, { p: regP, t: mode - 1 }, elP) : E.start(NY, pick, undefined, elP); S.m.cash *= 1 + Math.min(.5, store.xp * .05); { const e = mode && dn0.trim() ? E.rename(dn0) : ''; if (e) setTimeout(() => toast(e, 1), 50); dn0 = ''; } store.cur = 'k' + Date.now(); tab = 'me'; sel = -1; spd = 1; ownDirty = dirty = true; save(1); size(); focus(S.me); render(1); toast(`${E.nm(S.me)}, ${ys(NY)}${elP > 1 ? `, əyalət ${elP}` : ''}. Uğurlar!`); if (!store.hlp) { store.hlp = 1; persist(); act.help(); } },
+  begin() { elP = clamp(elP, 1, elMax()); S = mode ? E.start(NY, pick, regA(), elP) : E.start(NY, pick, undefined, elP); S.m.cash *= 1 + Math.min(.5, store.xp * .05); { const e = mode && dn0.trim() ? E.rename(dn0) : ''; if (e) setTimeout(() => toast(e, 1), 50); dn0 = ''; } store.cur = 'k' + Date.now(); tab = 'me'; sel = -1; spd = 1; ownDirty = dirty = true; save(1); size(); focus(S.me); render(1); toast(`${E.nm(S.me)}, ${ys(NY)}${elP > 1 ? `, əyalət ${elP}` : ''}. Uğurlar!`); if (!store.hlp) { store.hlp = 1; persist(); act.help(); } },
   open: v => open(v), del(v) { const s = store.slots.find(s => s.id === v); dialog(`<h2>Kampaniya silinsin?</h2><p>${esc(sname(s))}, ${ys(s.y)}. Geri qaytarmaq olmayacaq.</p><div class="row">${btn('del2', 'Sil', v, 'go')}${btn('close', 'Saxla')}</div>`); }, del2(v) { store.slots = store.slots.filter(s => s.id !== v); store.del[v] = 1; if (store.cur === v) store.cur = null; persist(1); act.close(); render(1); },
   async gin() { const e = await Net.login(); if (e) toast(e, 1); else toast('Hesaba daxil oldunuz'); render(1); }, async gout() { if (S) save(1); await Net.logout(); toast('Hesabdan çıxdınız. Oyun bu cihazda qalır'); },
   /* telefona yükləmə: düymə hazır olan kimi canlanır, olmasa brauzerə uyğun addımlar */
@@ -591,7 +617,7 @@ const act = {
   bmo(v) { const p = +v, no = E.bombNo(p); if (no) return toast(no, 1); if (spd) spd0 = spd; spd = 0; bq = { p, tg: bq?.tg || 'men', eq: bombAll(p) }; bombD(); }, bmt(v) { bq.tg = v; bombD(); }, adf() { S.ad = holdOn() ? 0 : 1; did('', S.ad ? 'Hücum olanda ölkə özü qorunacaq' : 'Hər hücumda sizdən soruşulacaq'); if (S.ev && !S.ad) raid(); }, aab() { (S.aa ??= {}).b = S.aa.b ? 0 : 1; did(); },
   bmg() { const r = E.bomb(bq.p, bq.eq, bq.tg); if (r.no) return toast(r.no, 1); closeD(); const c = shp[r.p].c; view.x = c[0]; view.y = c[1]; fit(); dirty = true; shoot(r.from, r.p, Object.values(r.eq).reduce((a, b) => a + b, 0), hasP(r.eq)); did(); const own0 = S; setTimeout(() => { if (S !== own0 || !$('fight').hidden || !$('modal').hidden) return; bombRes(r); }, still ? 0 : 1900); },
   gvt(v) { const r = E.gvTake(+v); if (r.no) return toast(r.no, 1); if (r.up) { Snd.play('win'); if (spd) spd0 = spd; spd = 0; dialog(`<h2>Səviyyə ${r.up}!</h2><p class="good">Mükafat: +${usd(r.cash)}, ordunun ruhu +5%.</p><p>${r.b > 0 ? `Rəqiblər ${nf(r.b * 100)}% gücləndi.` : 'Rəqiblər ən yüksək həddə çatıb, daha güclənmir.'} Sizin artımınızla böyüyən rəqib sizdən ən çoxu ${nf(E.ceil(), 1)} dəfə güclü ola bilər.</p>${btn('close', 'Davam', '', 'go')}`); } else Snd.play('coin'); did('', r.up ? '' : `Görev mükafatı: +${usd(r.cash)}`); }, gvs(v) { did(E.gvSwap(+v), 'Yeni görev verildi'); },
-  big() { setBig(!document.body.classList.contains('big')); }, tabp(v) { if (tab === v && !document.body.classList.contains('big') && getComputedStyle($('zbig')).display !== 'none') setBig(true); else act.tab(v); },
+  big() { setBig(!document.body.classList.contains('big')); render(); }, tabp(v) { if (tab === v && !document.body.classList.contains('big') && getComputedStyle($('zbig')).display !== 'none') setBig(true); else act.tab(v); },
   rbw(v) { const [p, k] = v.split(' '), r = E.rebWay(+p, k); if (r.no) return toast(r.no, 1); Snd.play(r.ok ? 'coin' : 'err'); did('', r.m); if (r.end) closeD(); else rebD(+p); }, auf(v) { did(E.auOff(+v), 'Muxtariyyət ləğv olundu'); },
   rbo: v => rebD(+v), rbp(v) { const e = E.rebPolice(+v); did(e); if (!e) closeD(); }, rbc(v) { const e = E.rebPay(+v); did(e); if (!e) closeD(); }, aaw(v) { (S.aa ??= {}).w = +v; S.aa.no = ''; S.aa.at = 0; did('', +v ? 'Avtomatik hücum açıldı. Vaxtı işə salın' : 'Avtomatik hücum bağlandı'); }, aar() { (S.aa ??= {}).r = S.aa.r ? 0 : 1; did(); },
   eqc(v) { eqc = v; render(1); }, bz(k) { bz = { k, o: how === 'buy' ? E.seller(k, sel1)?.o ?? -1 : -1, n: 1 }; shopR(); }, bzo(v) { bz.o = +v; shopR(); }, bzn(v) { bz.n = v === 'max' ? 1e9 : bz.n + +v; shopR(); },
@@ -612,7 +638,7 @@ const act = {
     <p>İstədiyi məbləğ: <b>həftədə ${usd(E.dmPay())}</b> (hərbi büdcənizin ${nf(d.r * 100)}%-i).</p><p><b>Versəniz:</b> ${w ? 'müharibə dərhal bitir, ' : ''}torpağınıza toxunmayacaq, başqaları da sizə az hücum edəcək.</p><p><b>Verməsəniz:</b> sizi fəth etmək üçün hücuma keçəcək.</p><small>Ondan 10% güclü olanda xəracı müharibəsiz dayandıra bilərsiniz. Büdcə dəyişdikcə məbləğ də dəyişir.</small>
     <div class="row">${btn('dmy', 'Xərac verirəm', '', 'gr')}${btn('dmn', 'Vermirəm, vuruşacağam', '', 'go gr')}</div>${btn('close', 'Sonra cavab verərəm')}`); },
   dmy() { closeD(); ownDirty = dirty = true; did(E.dmYes(), 'Razılaşdınız: torpağınıza toxunmayacaq'); }, dmn() { closeD(); ownDirty = dirty = true; did(E.dmNo(), 'Tələbi rədd etdiniz: hücuma hazırlaşın'); },
-  lst() { lordD(); }, lsb() { const e = E.lordBuy(); if (!e) { act.bmc(); Snd.play('coin'); } ownDirty = dirty = true; did(e, 'Xərac ləğv olundu, 40 həftəlik sülh var'); },
+  twt() { ownDirty = dirty = true; did(E.twnTake(), 'Qəsəbə sizə qoşuldu'); }, lst() { lordD(); }, lsb() { const e = E.lordBuy(); if (!e) { act.bmc(); Snd.play('coin'); } ownDirty = dirty = true; did(e, 'Xərac ləğv olundu, 40 həftəlik sülh var'); },
   lsy() { act.bmc(); ownDirty = dirty = true; const f = E.lordFree(); did(E.lordStop(), f ? 'Artıq müstəqilsiniz' : 'Xərac dayandı: hücuma hazırlaşın'); }, ofy() { offT(); ownDirty = dirty = true; did(E.ofYes(), 'Təklif qəbul edildi'); }, ofn() { offT(); did(E.ofNo(), 'Təklifi rədd etdiniz'); },
   env: v => did(E.envoy(+v), 'Elçi yola düşdü'), aid: v => did(E.aid(+v), 'Münasibət yaxşılaşdı'), trade: v => did(E.trade(+v)), pact(v) { const had = S.pacts.includes(+v); did(E.pact(+v), had ? 'İttifaq pozuldu' : `${E.nm(+v)} ilə ittifaq bağlandı`); ownDirty = dirty = true; }, peace(v) { did(E.peace(+v)); dirty = true; }, demand(v) { const e = E.demand(+v); ownDirty = dirty = true; if (!e) Snd.play('win'); did(e); if (!finish() && !e && !S.p[+v].alive) { if (spd) spd0 = spd; spd = 0; dialog(`<h2>${esc(E.nm(+v))} təslim oldu!</h2>${spT(S.sp)}<div class="row">${btn('bmc', 'Davam et', '', 'go')}</div>`); } }, snd() { Snd.toggle(); sndB(); render(); }, mus() { Snd.toggleMus(); render(); }, ar() { S.m.ar = S.m.ar === 0 ? 1 : 0; did(); }, raid: () => raid(), attack: v => prepare(+v)
 };
@@ -632,23 +658,25 @@ document.addEventListener('input', e => {
   if (t.id === 'rn' || t.id === 'rnn') { F.n = clamp(Math.floor(+t.value) || 0, 0, +$('rn').max); $('rnl').textContent = rlab(E.recruitInfo(F)); $(t.id === 'rn' ? 'rnn' : 'rn').value = F.n; }
 });
 document.addEventListener('change', e => {
-  const t = e.target; if (t.id === 'rnn') { t.blur(); return render(2); } if (t.id === 'bzi') { bz.n = +t.value; return shopR(); } if (t.id === 'slr') { sel1 = +t.value; t.blur(); return render(2); } if (t.id === 'rgp') { regP = +t.value; t.blur(); dirty = true; return render(2); } if (mvd && (t.id === 'mvf' || t.id === 'mvt')) { mvd[t.id === 'mvf' ? 'f' : 't'] = +t.value; return moveD(); } if (t.dataset.f) { F[t.dataset.f] = +t.value; F.n = 0; t.blur(); render(2); } if (t.id === 'yr' || t.id === 'yera') { const y = Math.abs(+$('yr').value) * +$('yera').value; t.blur(); setYear(y); } if (t.type === 'range' && S) { save(); render(); }
+  const t = e.target; if (t.id === 'rnn') { t.blur(); return render(2); } if (t.id === 'bzi') { bz.n = +t.value; return shopR(); } if (t.id === 'slr') { sel1 = +t.value; t.blur(); return render(2); } if (t.id === 'tws') { twS = +t.value; t.blur(); dirty = true; return render(2); } if (t.id === 'rgp') { regP = +t.value; t.blur(); dirty = true; return render(2); } if (mvd && (t.id === 'mvf' || t.id === 'mvt')) { mvd[t.id === 'mvf' ? 'f' : 't'] = +t.value; return moveD(); } if (t.dataset.f) { F[t.dataset.f] = +t.value; F.n = 0; t.blur(); render(2); } if (t.id === 'yr' || t.id === 'yera') { const y = Math.abs(+$('yr').value) * +$('yera').value; t.blur(); setYear(y); } if (t.type === 'range' && S) { save(); render(); }
 });
 document.addEventListener('pointerdown', () => busy = true, true); document.addEventListener('click', () => busy = false, true); // basma bitib: əməliyyat ekranı dərhal çəksin
  for (const v of ['pointerup', 'pointercancel']) document.addEventListener(v, () => setTimeout(() => { busy = false; if (owed) render(); else if (S) guide(); }, 60), true);
 let dmSeen = '';
 function step() {
-  const o = S.own.slice(); E.tick(); if (S.own.some((v, i) => v !== o[i])) ownDirty = true; dirty = true; if (S.week % 4 === 0) save(S.week % 12 === 0); if (S.ev && !holdOn()) { Snd.play('horn'); raid(); } else if (S.dm && dmSeen !== S.dm.o + '_' + S.dm.t) act.dmo(); else autoWar(); weakShow(); bombShow(); finish(); if (!$('modal').hidden) autoAt = performance.now(); render();
+  const o = S.own.slice(); E.tick(); if (S.own.some((v, i) => v !== o[i])) ownDirty = dirty = true; else if (mapSig() !== sig0) dirty = true; if (S.week % 4 === 0) save(S.week % 12 === 0); if (S.ev && !holdOn()) { Snd.play('horn'); raid(); } else if (S.dm && dmSeen !== S.dm.o + '_' + S.dm.t) act.dmo(); else autoWar(1); weakShow(); bombShow(); finish(); if (!$('modal').hidden) autoAt = performance.now(); stepR();
 }
+// vaxt gedəndə panel saniyədə bir dəfə yenilənir; sürüşdürəndə və xəritə böyüdüləndə gözləyir
+function stepR() { const n = performance.now(); if (!spd || (n - pnAt > 1000 && n - scAt > 500 && !document.body.classList.contains('big'))) { pnAt = n; render(); } else { head(); guide(); } }
 function finish() { if (!S.over || S.seen) return false; S.seen = 1; if (S.over === 'won') spd0 = spd || spd0 || spdL; spd = 0; const w = S.over === 'won'; Snd.play(w ? 'win' : 'lose'); if (w) { store.wins++; store.xp += 2; store.el = Math.max(+store.el || 1, E.EL() + 1); } save(1); dialog(`<h2>${w ? `Əyalət ${E.EL()} bitdi!` : 'Dövlətiniz məğlub oldu'}</h2><p>${w ? 'Dünyanın yarısı sizdədir. Növbəti əyalətdə rəqiblər daha güclüdür, amma siz də 10% artıq büdcə ilə başlayırsınız.' : 'Daha güclü olan qazandı, amma hər şey bitməyib.'}</p>${w ? '' : lostT()}<div class="row">${w ? btn('bmc', 'Oynamağa davam et') : ''}${w ? btn('nst', `Növbəti: əyalət ${E.EL() + 1}`, E.EL() + 1, 'go') : btn('menu', 'Yeni kampaniya')}</div>`); return true; }
-let ferr = 0, evAt = 0;
+let ferr = 0, evAt = 0, ovAt = 0, pnAt = 0, scAt = -1e9; $('panel').addEventListener('scroll', () => scAt = performance.now(), { passive: true });
 function frame(t) {
   requestAnimationFrame(frame); try { draw1(t); } catch (e) { if (ferr++ < 3) console.error(e); } // bir səhv xəritəni söndürməsin
 }
 function draw1(t) {
   Snd.music($('fight').hidden ? (S ? 'map' : '') : FB?.b && !FB.b.win && !FB.deploy && !FB.pause ? 'war' : '');
-  if (S) { playB($('play'), !!spd); for (const b of $('pace').querySelectorAll('[data-v]')) b.classList.toggle('on', spd === +b.dataset.v); } $('pace').hidden = !S || S.over === 'lost'; // əyalət bitəndən sonra da oyun davam edir if (!$('modal').hidden || !$('fight').hidden) grace = t + 1500;
-  evFrame(t - evAt); evAt = t; if (!$('fight').hidden) fightFrame(t); else { if (S && spd && $('modal').hidden && t > grace && t - last > 1200 / (S.ev && tab === 'war' ? 1 : spd)) { last = t; step(); } if (dirty) { dirty = false; drawMap(); } drawOver(t); }
+  if (S) { playB($('play'), !!spd); for (const b of $('pace').querySelectorAll('[data-v]')) b.classList.toggle('on', spd === +b.dataset.v); } $('pace').hidden = !S || S.over === 'lost'; /* əyalət bitəndən sonra da oyun davam edir */ if (!$('modal').hidden || !$('fight').hidden) grace = t + 1500;
+  evFrame(t - evAt); evAt = t; if (!$('fight').hidden) fightFrame(t); else { if (S && spd && $('modal').hidden && t > grace && !job && t - last > 1200 / (S.ev && tab === 'war' ? 1 : spd)) { last = t; step(); } mapStep(t); if (t - ovAt > 30 || sht.length || t - mvAt < 200) { ovAt = t; drawOver(t); } }
 }
 addEventListener('pagehide', () => S && save()); document.addEventListener('visibilitychange', () => { if (document.hidden && S) save(1); });
 async function need(src, ok) { // fayl yüklənməyibsə, yenidən cəhd et
