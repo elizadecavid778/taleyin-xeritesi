@@ -14,6 +14,7 @@ function raid() { // müdafiə: oyunçu özü qoşulur
 }
 /* hücum olanda ölkə özü qorunur (S.ad === 0 deyilsə): ekrana heç nə çıxmır, vaxt dayanmır, nəticə «Müharibə» bölməsinə yazılır.
    «Müharibə» bölməsi açıqdırsa, «Qoru» düyməsi üçün 9 saniyə vaxt verilir, açıq deyilsə, döyüş dərhal keçir */
+let fsp = .5; // döyüş sürəti növbəti döyüşdə də qalır
 const EVW = () => tab === 'war' ? 9000 : 1200, holdOn = () => !!S && S.ad !== 0; let evT = 0, evK = null, evS = '', quiet = 0;
 function autoHold() {
   const v = S.ev; if (!v) return; if (S.own[v.p] !== S.me || !S.p[v.e]?.alive || !E.warWith(v.e, S.me)) { S.ev = null; return render(); } // hücum edən artıq yoxdur
@@ -25,15 +26,15 @@ function autoHold() {
 }
 /* zəifləmə xəbəri: eyni yerdə, 10 saniyə */
 let wkN = null, wkT = 0; const WKT = { pw: x => [`Zəiflədiniz: gücünüz ${nf(x.d * 100)}% düşdü`, `${x.men >= 100 ? `Son ${x.w} həftədə ${num(x.men)} əsgər azalıb. ` : ''}Yeni əsgər yığın və zədəli texnikanı təmir edin`, 'men'], cash: x => [x.w ? 'Pulunuz bitir' : 'Xəzinəniz boşdur', `${x.w ? `Təxminən ${x.w} həftəyə xəzinə boşalacaq. ` : ''}${x.net < 0 ? `Büdcə həftədə ${usd(-x.net)} azalır: xərci azaldın və ya gəliri artırın` : 'Gəliri artırın'}`, 'me'], mor: x => [`Xalqın ruhu düşüb: ${nf(x.v)}%`, 'Ordu pis vuruşur, üsyan ola bilər. Hərbi vergini azaldın', 'me'] };
-function weakShow() { const x = S && !S.over && E.weaken(); if (!x) return; const [t, d, b] = WKT[x.k](x); wkN = { s: S, t, d, b }; wkT = 10000; Snd.play('horn'); }
+function weakShow() { const x = S && S.over !== 'lost' && E.weaken(); if (!x) return; const [t, d, b] = WKT[x.k](x); wkN = { s: S, t, d, b }; wkT = 10000; Snd.play('horn'); }
 Object.assign(act, { wkg() { const b = wkN?.b || 'me'; wkN = null; if (CT) act.ctx(); act.tab(b); }, wkx() { wkN = null; } });
 document.body.insertAdjacentHTML('beforeend', '<div id="evb" class="wk" hidden role="status"></div>');
 const evWho = v => esc(E.nm(v.e)) + (v.h?.length ? ` + ${v.h.map(j => esc(E.nm(j))).join(' + ')}` : '');
 function evFrame(dt) { // hər kadrda çağırılır
-  const free = $('modal').hidden && $('fight').hidden, w = wkN && S && wkN.s === S && !S.over && wkT > 0 && free; dt = Math.min(dt, 250);
+  const free = $('modal').hidden && $('fight').hidden, w = wkN && S && wkN.s === S && S.over !== 'lost' && wkT > 0 && free; dt = Math.min(dt, 250);
   if (!w) { if (wkN && (wkN.s !== S || wkT <= 0)) wkN = null; if (!$('evb').hidden) $('evb').hidden = true; }
   else { wkT -= dt; if (evS !== wkN && !busy) { evS = wkN; $('evb').innerHTML = `<div><b>${wkN.t}</b><small>${wkN.d}</small></div>${btn('wkg', 'Göstər', '', 'go')}${btn('wkx', '✕', '', '').replace('<button', '<button aria-label="Bağla"')}`; } if (evS === wkN) $('evb').hidden = false; }
-  const v = S?.ev; if (!v || !holdOn() || S.over) { evK = null; return; } if (evK !== v) { evK = v; evT = 0; } if (spd && free) evT += dt;
+  const v = S?.ev; if (!v || !holdOn() || S.over === 'lost') { evK = null; return; } if (evK !== v) { evK = v; evT = 0; } if (spd && free) evT += dt;
   if (evT >= EVW() && free && !busy) { evK = null; autoHold(); }
 }
 /* prep: men/eq döyüşə başlayanlar, rm/re yedək, gar qarnizon da çağırılıb */
@@ -259,7 +260,7 @@ function leave() { nr?.leave().catch(() => { }); nr = null; FB = null; Net.set({
 /* ---------- idarəetmə ---------- */
 function enter() {
   const mineA = FB.side !== 'B'; Battle.COL.A = mineA ? '#d8392b' : '#2f6fa8'; Battle.COL.B = mineA ? '#2f6fa8' : '#d8392b'; // oyunçu həmişə qırmızıdır
-  $('toasts').innerHTML = '';  fsel.clear(); FB.sp = .5; FB.pause = false; FB.trM = false; more = false; if (FB.tr) FB.b.tr = []; { const net = FB.mode === 'host' || FB.mode === 'guest'; for (const u of FB.b.u) if (net || u.side === FB.side) u.st = net || FB.tr ? 'def' : 'att'; } FB.deploy = FB.mode !== 'host' && FB.mode !== 'guest'; if (FB.deploy) FB.b.man = FB.side; if (FB.mode === 'host') FB.wait = 20; $('fight').hidden = false; fsize(); const small = fw < 700; fv.k = small ? Math.max(fh / 1000, .55) : Math.min(fw / 1600, fh / 1000); fv.x = small ? (FB.side === 'A' ? 330 : 1250) : 800; fv.y = 500; ffit(); boxMode = false; flast = performance.now(); bar(); hud();
+  $('toasts').innerHTML = '';  fsel.clear(); FB.sp = FB.mode === 'host' || FB.mode === 'guest' ? .5 : fsp; FB.pause = false; FB.trM = false; more = false; if (FB.tr) FB.b.tr = []; { const net = FB.mode === 'host' || FB.mode === 'guest'; for (const u of FB.b.u) if (net || u.side === FB.side) u.st = net || FB.tr ? 'def' : 'att'; } FB.deploy = FB.mode !== 'host' && FB.mode !== 'guest'; if (FB.deploy) FB.b.man = FB.side; if (FB.mode === 'host') FB.wait = 20; $('fight').hidden = false; fsize(); const small = fw < 700; fv.k = small ? Math.max(fh / 1000, .55) : Math.min(fw / 1600, fh / 1000); fv.x = small ? (FB.side === 'A' ? 330 : 1250) : 800; fv.y = 500; ffit(); boxMode = false; flast = performance.now(); bar(); hud();
 }
 function fsize() { const r = $('fst').getBoundingClientRect(); fw = r.width; fh = r.height; fc.width = fw * dpr; fc.height = fh * dpr; ffit(); }
 function ffit() { fv.k = clamp(fv.k, Math.min(fw / 1600, fh / 1000), 2.4); const hx = fw / 2 / fv.k, hy = fh / 2 / fv.k; fv.x = hx > 800 ? 800 : clamp(fv.x, hx, 1600 - hx); fv.y = hy > 500 ? 500 : clamp(fv.y, hy, 1000 - hy); }
@@ -313,7 +314,7 @@ Object.assign(act, {
   },
   fback2() { closeD(); if (FB) { FB.pause = !!FB.pz; bar(); } },
   fdeal(k) { const d = talks().find(x => x.k === k), b = FB?.b; if (!d || b.win || -d.cash > Math.max(0, S.m.cash)) return; closeD(); FB.deal = d; b.win = d.k === 'prov' || !FB.P.att ? FB.side : FB.side === 'A' ? 'B' : 'A'; endFight(); },
-  fnone() { fsel.clear(); bar(); }, fgo() { if (FB.tr) autoTr(); FB.deploy = false; FB.trM = false; thinkAt = 0; bar(); hud(); }, fpause() { FB.pause = !FB.pause; bar(); }, fspd() { FB.sp = FB.sp >= 4 ? .5 : FB.sp * 2; bar(); }, fsel(v) { fsel.clear(); for (const u of mine()) if (v === 'all' || TYPES[u.k].cat === v) fsel.add(u.id); bar(); }, fbox() { boxMode = !boxMode; bar(); },
+  fnone() { fsel.clear(); bar(); }, fgo() { if (FB.tr) autoTr(); FB.deploy = false; FB.trM = false; thinkAt = 0; bar(); hud(); }, fpause() { FB.pause = !FB.pause; bar(); }, fspd() { FB.sp = FB.sp >= 4 ? .5 : FB.sp * 2; fsp = store.fsp = FB.sp; bar(); }, fsel(v) { fsel.clear(); for (const u of mine()) if (v === 'all' || TYPES[u.k].cat === v) fsel.add(u.id); bar(); }, fbox() { boxMode = !boxMode; bar(); },
   fm(v) { if (!fsel.size) return toast('Əvvəl qoşun seçin', 1); order({ fm: v }); }, fstop: () => order({ stop: 1 }), fback() { if (!fsel.size && FB.b.rs) delete FB.b.rs[FB.side]; forAll({ back: 1 }); }, fres() { if (Battle.reinforce(FB.b, FB.side)) { Snd.play('horn'); toast('Yedək döyüşə girdi'); } bar(); hud(); }, fst: v => forAll({ st: v }), fmore() { more = !more; bar(); }, fsv() { if (Battle.svWait(FB.b, FB.side) > 0) return toast('Toplar doldurulur', 1); FB.svM = !FB.svM; bar(); hud(); }, ftr() { FB.trM = !FB.trM; bar(); hud(); },
   fquit() { FB.pause = true; dialog(`<h2>Döyüşü buraxırsınız?</h2><p>${FB.mode === 'war' || FB.mode === 'reb' ? 'Bu, məğlubiyyət sayılacaq. Sağ qalan qoşun geri çəkiləcək.' : 'Döyüş məğlubiyyətlə bitəcək.'}</p><div class="row">${btn('fquit2', 'Burax', '', 'go')}${btn('fstay', 'Davam et')}</div>`); }, fstay() { closeD(); FB.pause = false; bar(); }, fquit2() { closeD(); FB.b.win = FB.side === 'A' ? 'B' : 'A'; FB.quit = 1; if (FB.mode === 'host') sendSnap(); if (FB.mode === 'guest') nr?.presence({ q: 1 })?.catch(() => { }); endFight(); }
 });
@@ -361,4 +362,4 @@ function endFight() {
 const d0 = () => S && Object.values(S.m.inv).some(v => v.d > 0);
 act.fend = v => { const war = FB?.mode === 'war' || FB?.mode === 'reb'; const on = FB && (FB.mode === 'host' || FB.mode === 'guest'); if (on) setTimeout(() => leave(), 600); else FB = null; if (on) FB.done = 1; $('fight').hidden = true; closeD(); size(); if (S) { if (v) tab = v; if (finish()) return; if (S.ev && !holdOn()) return raid(); if (war && spd0) { spd = spd0; spd0 = 0; last = performance.now(); } } render(1); };
 act.next = v => { act.fend(); const f = +v; if (!inMod()) { if (E.warWith(S.me, f)) { const L = E.provs(f).filter(p => !E.canAttack(p)); if (L.length) { sel = L.map(p => [p, strength(E.garrisonOf(p))]).sort((a, b) => a[1] - b[1])[0][0]; const s = shp[sel]; view.x = s.c[0]; view.y = s.c[1]; fit(); dirty = true; tab = 'prov'; pv = 'prov'; render(1); return; } } tab = 'war'; render(1); } };
-function fightInit() { setInterval(() => { const t = performance.now(); if (FB?.b && (FB.mode === 'host' || FB.mode === 'guest') && !$('fight').hidden && t - flast > 400) fightFrame(t); }, 200); new ResizeObserver(() => { if (!$('fight').hidden) fsize(); }).observe($('fst')); setInterval(() => { if (Net.state === 'on' && !FB) announce(); baseNews(); if (Net.bases() && !FB && Date.now() - baseAt > (tab === 'fight' ? 30000 : 120000)) baseSync(); if (FB && nr) netRoom(); }, 4000); }
+function fightInit() { if ([.5, 1, 2, 4].includes(store.fsp)) fsp = store.fsp; setInterval(() => { const t = performance.now(); if (FB?.b && (FB.mode === 'host' || FB.mode === 'guest') && !$('fight').hidden && t - flast > 400) fightFrame(t); }, 200); new ResizeObserver(() => { if (!$('fight').hidden) fsize(); }).observe($('fst')); setInterval(() => { if (Net.state === 'on' && !FB) announce(); baseNews(); if (Net.bases() && !FB && Date.now() - baseAt > (tab === 'fight' ? 30000 : 120000)) baseSync(); if (FB && nr) netRoom(); }, 4000); }

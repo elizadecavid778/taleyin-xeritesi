@@ -124,3 +124,5 @@ html,body{overscroll-behavior:none}body{height:100dvh}button,summary{touch-actio
 #leg i{box-shadow:0 0 0 1px #c4baa280}
 #evb{position:fixed;z-index:60;left:8px;right:8px;top:58px;max-width:560px;margin:0 auto;background:#8f2318;color:#fff;border-radius:8px;padding:10px 12px;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px #000a}#evb[hidden]{display:none}#evb:not([hidden])~#toasts,body:has(#evb:not([hidden])) #toasts{margin-top:114px}#evb>div{flex:1;min-width:0}#evb small{display:block;color:#fff}#evb button{background:#fff;color:#8f2318}
 #evb.wk{background:#7a4a12}#evb.wk button{color:#7a4a12;padding:0 12px;min-width:44px;min-height:44px}
+button.war{background:#7d1f16;color:#fff3e0;border:1px solid #e2a08f}
+#wdt input{width:100%;margin:10px 0}#wdl{display:grid}
