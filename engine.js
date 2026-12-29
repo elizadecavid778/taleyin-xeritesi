@@ -76,6 +76,7 @@ const Engine = (() => {
   const STATE = { 'Xivə xanlığı': 'Khorezm', 'Buxara xanlığı': 'Bukhoro', 'Kazan xanlığı': 'Kazan' };
   const T = i => S.p[i];
   function init(w, e) {
+    if (typeof enFix === 'function') enFix(w, e); // ingilis versiyasında adlar
     WD = w; ER = e; for (const p of w.prov) { const z = PN[p[1]]?.[p[0]]; if (z) { p.en = p[0]; p[0] = z; } }
     e.dec = e.eras.map(x => { const a = []; for (const t of x.o.split(' ')) { const [v, n] = t.split('*'); for (let k = n ? parseInt(n, 36) : 1; k--;) a.push(parseInt(v, 36)); } return a; });
   }

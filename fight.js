@@ -40,7 +40,7 @@ const evWho = v => esc(E.nm(v.e)) + (v.h?.length ? ` + ${v.h.map(j => esc(E.nm(j
 function evFrame(dt) { // hər kadrda çağırılır
   const free = $('modal').hidden && $('fight').hidden, w = wkN && S && wkN.s === S && S.over !== 'lost' && wkT > 0 && free; dt = Math.min(dt, 250);
   if (!w) { if (wkN && (wkN.s !== S || wkT <= 0)) wkN = null; if (!$('evb').hidden) $('evb').hidden = true; }
-  else { wkT -= dt; if (evS !== wkN && !busy) { evS = wkN; $('evb').innerHTML = btn('wkg', wkN.t).replace('<button', `<button title="${esc(wkN.d)}"`); } if (evS === wkN) $('evb').hidden = false; }
+  else { wkT -= dt; if (evS !== wkN && !busy) { evS = wkN; $('evb').innerHTML = btn('wkg', `<span>${wkN.t}</span>`).replace('<button', `<button title="${esc(wkN.d)}"`); } if (evS === wkN) $('evb').hidden = false; }
   if (job && !S?.ev) jobRun(); const v = S?.ev; if (!v || !holdOn() || S.over === 'lost') { evK = null; return; } if (evK !== v) { evK = v; evT = 0; } if (spd && free) evT += dt;
   jobRun(); if (evT >= EVW() && free && !busy && !job) { evK = null; autoHold(1); }
 }
